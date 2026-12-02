@@ -1,0 +1,24 @@
+{
+  "name": "remaining-time-keka-demo-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo HRMS/Keka-compatible API for Remaining Time",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {}
+}
