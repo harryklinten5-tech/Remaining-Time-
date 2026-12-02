@@ -32,6 +32,7 @@ const loginLimiter = rateLimit({
 });
 
 const authenticate = createAuthMiddleware({ jwtSecret: jwtSecret || "local-only-demo-secret-change-me" });
+const demoPasswordHashPromise = bcrypt.hash(process.env.DEMO_PASSWORD || "Demo@12345", 10);
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -56,10 +57,7 @@ app.post("/api/auth/login", loginLimiter, async (req, res) => {
   const demoPassword = process.env.DEMO_PASSWORD || "Demo@12345";
 
   const validEmail = email === demoEmail;
-  const validPassword = await bcrypt.compare(
-    password,
-    await bcrypt.hash(demoPassword, 10)
-  );
+  const validPassword = await bcrypt.compare(password, await demoPasswordHashPromise);
 
   if (!validEmail || !validPassword) {
     return res.status(401).json({ success: false, message: "Invalid email or password." });
