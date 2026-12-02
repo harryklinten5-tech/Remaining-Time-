@@ -6,6 +6,9 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { createAuthMiddleware } from "./src/auth.js";
 import { demoData } from "./src/demo-data.js";
+import { listActivityEvents, addActivityEvent, updateActivityClassification } from "./src/activity-store.js";
+import { buildTimeReport, buildRecommendations, buildDailyReport } from "./src/time-intelligence.js";
+import { integrationCatalog } from "./src/integration-registry.js";
 
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
@@ -20,7 +23,7 @@ app.use(cors({
     : process.env.CORS_ORIGIN
       ? process.env.CORS_ORIGIN.split(",").map((value) => value.trim())
       : true,
-  methods: ["GET", "POST", "OPTIONS"],
+  methods: ["GET", "POST", "PATCH", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
 app.use(express.json({ limit: "100kb" }));
@@ -158,6 +161,94 @@ app.post("/api/keka/sync", authenticate, (_req, res) => {
       projects: demoData.projects.length
     },
     data: demoData
+  });
+});
+
+// Activity capture and time-intelligence APIs. This demo repository is in-memory;
+// replace it with persistent tenant-scoped storage before production.
+const validDate = (value) => !value || (!Number.isNaN(Date.parse(value)) && String(value).length <= 40);
+const getActivityFilters = (req) => ({
+  from: validDate(req.query.from) ? req.query.from : undefined,
+  to: validDate(req.query.to) ? req.query.to : undefined
+});
+
+app.get("/api/integrations", authenticate, (_req, res) => {
+  res.json({ success: true, data: integrationCatalog });
+});
+
+app.get("/api/activity/events", authenticate, (req, res) => {
+  if (!validDate(req.query.from) || !validDate(req.query.to)) {
+    return res.status(400).json({ success: false, message: "Invalid date filter." });
+  }
+  const data = listActivityEvents(req.user.sub, getActivityFilters(req));
+  return res.json({ success: true, count: data.length, data });
+});
+
+app.post("/api/activity/events", authenticate, (req, res) => {
+  const body = req.body || {};
+  const allowedSources = ["DESKTOP_APP", "BROWSER", "CALENDAR", "MANUAL"];
+  const started = Date.parse(body.startedAt);
+  const ended = Date.parse(body.endedAt);
+  if (!allowedSources.includes(body.sourceType) ||
+      typeof body.appName !== "string" || !body.appName.trim() || body.appName.length > 100 ||
+      !Number.isFinite(started) || !Number.isFinite(ended) ||
+      ended <= started || ended - started > 24 * 60 * 60 * 1000) {
+    return res.status(400).json({
+      success: false,
+      message: "Provide a valid sourceType, appName, startedAt and endedAt (maximum 24 hours)."
+    });
+  }
+  const event = addActivityEvent(req.user.sub, {
+    sourceType: body.sourceType,
+    appName: body.appName.trim(),
+    appId: typeof body.appId === "string" ? body.appId.slice(0, 150) : null,
+    category: typeof body.category === "string" ? body.category.toUpperCase() : "UNCLASSIFIED",
+    productive: typeof body.productive === "boolean" ? body.productive : null,
+    startedAt: new Date(started).toISOString(),
+    endedAt: new Date(ended).toISOString()
+  });
+  return res.status(201).json({ success: true, data: event });
+});
+
+app.patch("/api/activity/events/:eventId/classification", authenticate, (req, res) => {
+  const { category, productive } = req.body || {};
+  const allowedCategories = ["FOCUS", "COMMUNICATION", "MEETING", "RESEARCH", "ADMIN", "LEARNING", "ENTERTAINMENT", "UNCLASSIFIED"];
+  if ((category && !allowedCategories.includes(String(category).toUpperCase())) ||
+      (productive !== undefined && typeof productive !== "boolean")) {
+    return res.status(400).json({ success: false, message: "Invalid activity classification." });
+  }
+  const updated = updateActivityClassification(req.user.sub, req.params.eventId, {
+    category: category ? String(category).toUpperCase() : undefined,
+    productive
+  });
+  if (!updated) return res.status(404).json({ success: false, message: "Activity event not found." });
+  return res.json({ success: true, data: updated });
+});
+
+app.get("/api/insights/summary", authenticate, (req, res) => {
+  if (!validDate(req.query.from) || !validDate(req.query.to)) {
+    return res.status(400).json({ success: false, message: "Invalid date filter." });
+  }
+  const events = listActivityEvents(req.user.sub, getActivityFilters(req));
+  const report = buildTimeReport(events);
+  return res.json({ success: true, data: { ...report, recommendations: buildRecommendations(events, report) } });
+});
+
+app.get("/api/insights/daily", authenticate, (req, res) => {
+  if (!validDate(req.query.from) || !validDate(req.query.to)) {
+    return res.status(400).json({ success: false, message: "Invalid date filter." });
+  }
+  const events = listActivityEvents(req.user.sub, getActivityFilters(req));
+  return res.json({ success: true, data: buildDailyReport(events) });
+});
+
+app.get("/api/insights/recommendations", authenticate, (req, res) => {
+  const events = listActivityEvents(req.user.sub, getActivityFilters(req));
+  return res.json({
+    success: true,
+    engine: "RULE_BASED_V1",
+    note: "Evidence-based recommendations from tracked activity. LLM-generated coaching is not enabled yet.",
+    data: buildRecommendations(events)
   });
 });
 
