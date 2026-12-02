@@ -50,17 +50,18 @@ export default function KekaTimesheetImport() {
   return <section className="keka-import" aria-labelledby="keka-import-title">
     <div className="keka-import-heading">
       <div>
-        <p className="eyebrow">MANUAL TIMESHEET IMPORT</p>
+        <p className="eyebrow">KEKA TIMESHEET IMPORT</p>
         <h2 id="keka-import-title">Import from Keka</h2>
-        <p>Export or share your own timesheet from Keka, then select the exported file here.</p>
+        <p>Use the Chrome extension to export the timesheet currently visible in your logged-in Keka tab, then import its JSON file here.</p>
       </div>
       <span className="keka-mark" aria-hidden="true">K</span>
     </div>
 
     <ol className="import-steps">
-      <li>Open Keka and go to your own Timesheet.</li>
-      <li>Choose the available export or share option for the required date range.</li>
-      <li>Save the export to your phone, then select it below.</li>
+      <li>Install the unpacked extension from the <code>chrome-extension</code> folder (see its README).</li>
+      <li>In Chrome, log in to Keka and open your own Timesheet and required date range.</li>
+      <li>Click the extension, choose <strong>Read visible timesheet</strong>, and save the JSON file.</li>
+      <li>Select that downloaded JSON file below. CSV and Excel exports are also supported.</li>
     </ol>
 
     <input
@@ -73,7 +74,7 @@ export default function KekaTimesheetImport() {
     <button className="primary import-button" type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
       {busy ? 'Importing…' : 'Choose Keka export file'}
     </button>
-    <p className="import-hint">Supported formats: CSV, Excel (.xlsx/.xls), JSON. The app does not log in to Keka or access its private APIs.</p>
+    <p className="import-hint">Supported formats: JSON from the Chrome extension, CSV, and Excel (.xlsx/.xls). No Developer API, credentials, cookies, or session tokens are used.</p>
 
     {message && <p className="import-message" role="status">{message}</p>}
 
