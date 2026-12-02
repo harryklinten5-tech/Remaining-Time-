@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'remaining-time-keka-timesheet-v1';
+const EXTENSION_GUIDE = 'https://github.com/harryklinten5-tech/Remaining-Time-/tree/feature/keka-chrome-extension-sync/chrome-extension';
 
 function loadImported() {
   try {
@@ -19,7 +20,7 @@ export default function KekaTimesheetImport() {
     function receiveKekaSync(event) {
       const incoming = event.detail;
       if (!Array.isArray(incoming?.data) || !incoming.data.length) {
-        setMessage('Keka sync did not contain any timesheet entries.');
+        setMessage('Keka did not send any attendance or timesheet rows. Keep the Keka page open and try again.');
         return;
       }
 
@@ -32,7 +33,7 @@ export default function KekaTimesheetImport() {
       })).filter(row => row.date && row.hours);
 
       if (!rows.length) {
-        setMessage('No valid date and hours entries were found. Check the visible Keka table columns.');
+        setMessage('Keka data was received, but no rows had both a date and hours value.');
         return;
       }
 
@@ -44,9 +45,9 @@ export default function KekaTimesheetImport() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
         setImported(result);
-        setMessage(`Synced ${rows.length} timesheet entries from Keka.`);
+        setMessage(`Successfully received ${rows.length} Keka entries.`);
       } catch {
-        setMessage('Could not save the Keka timesheet in this browser. Check available storage.');
+        setMessage('Could not save Keka data in this browser. Check available storage.');
       }
     }
 
@@ -57,32 +58,45 @@ export default function KekaTimesheetImport() {
   function clearImport() {
     localStorage.removeItem(STORAGE_KEY);
     setImported(null);
-    setMessage('Synced timesheet data cleared from this device.');
+    setMessage('Synced Keka data cleared from this device.');
   }
 
   return <section className="keka-import" aria-labelledby="keka-import-title">
     <div className="keka-import-heading">
       <div>
-        <p className="eyebrow">KEKA TIMESHEET</p>
-        <h2 id="keka-import-title">Keka sync</h2>
-        <p>Open your logged-in Keka Timesheet in Chrome, then use the Remaining Time extension to sync the visible entries directly here.</p>
+        <p className="eyebrow">OPTIONAL INTEGRATION</p>
+        <h2 id="keka-import-title">Connect Keka attendance</h2>
+        <p>There is no built-in “Sync to Remaining Time” button inside Keka. This connection uses our separate Chrome extension to transfer the data you can already see in Keka.</p>
       </div>
       <span className="keka-mark" aria-hidden="true">K</span>
     </div>
 
-    <ol className="import-steps">
-      <li>Keep this Remaining Time app open in a Chrome tab.</li>
-      <li>In another tab, sign in to Keka and open your own Timesheet page and required date range.</li>
-      <li>Click the Remaining Time extension and choose <strong>Sync visible timesheet</strong>.</li>
-      <li>Return to this page. Synced entries appear below automatically.</li>
-    </ol>
+    <div className="import-instructions">
+      <h3>What you need</h3>
+      <p><strong>A Windows or Mac computer with desktop Google Chrome.</strong> The extension workflow does not run in regular Android Chrome or inside the Keka mobile app.</p>
+      <h3>Set it up once</h3>
+      <ol className="import-steps">
+        <li>Download this repository's branch ZIP and extract it on your computer.</li>
+        <li>Open <code>chrome://extensions</code> in desktop Chrome and switch on <strong>Developer mode</strong>.</li>
+        <li>Click <strong>Load unpacked</strong> and select the extracted <code>chrome-extension</code> folder. Pin the Remaining Time extension.</li>
+      </ol>
+      <p><a href="https://github.com/harryklinten5-tech/Remaining-Time-/archive/refs/heads/feature/keka-chrome-extension-sync.zip" target="_blank" rel="noreferrer">Download extension project ZIP</a> · <a href={EXTENSION_GUIDE} target="_blank" rel="noreferrer">View installation guide</a></p>
+      <h3>Sync whenever you need it</h3>
+      <ol className="import-steps">
+        <li>Open Remaining Time in one Chrome tab.</li>
+        <li>In another tab, sign in to Keka and open your Attendance or Timesheet page. Select the date range you want.</li>
+        <li>Make the Keka tab active and click the pinned <strong>Remaining Time — Keka Sync</strong> extension.</li>
+        <li>Enter your Remaining Time app URL in the extension (for local development, use <code>http://localhost:5173</code>) and click <strong>Sync visible attendance / timesheet</strong>.</li>
+        <li>Allow Chrome's permission request. Return to this tab; the received entries appear below.</li>
+      </ol>
+    </div>
 
-    <p className="import-hint">No file export or upload is needed. Sync runs only when you click the extension and reads the visible Keka table.</p>
+    <p className="import-hint"><strong>Important:</strong> Keka itself will not show a new button. You start the sync from the Chrome extension. Only rows currently visible on the Keka page can be read; this is a manual, click-to-sync process, not automatic scheduled sync. If you only have an Android phone, this extension method is not available in regular Chrome for Android.</p>
     {message && <p className="import-message" role="status">{message}</p>}
 
     {imported && <>
       <div className="import-summary">
-        <div><strong>{imported.rows.length}</strong><span>entries synced</span></div>
+        <div><strong>{imported.rows.length}</strong><span>entries received</span></div>
         <div><strong>{new Date(imported.importedAt).toLocaleString()}</strong><span>last sync</span></div>
       </div>
       <p className="import-filename">Source: {imported.fileName}</p>
@@ -99,6 +113,6 @@ export default function KekaTimesheetImport() {
       </div>
       <button className="secondary clear-import" type="button" onClick={clearImport}>Clear synced data</button>
     </>}
-    <p className="privacy">Timesheet entries are stored locally in this browser. They are not uploaded to a server.</p>
+    <p className="privacy">Received entries are stored locally in this browser. They are not uploaded to a server.</p>
   </section>;
 }
