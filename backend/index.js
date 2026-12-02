@@ -15,9 +15,11 @@ const jwtSecret = process.env.JWT_SECRET;
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({
-  origin: process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",").map((value) => value.trim())
-    : true,
+  origin: process.env.CORS_ORIGIN === "*"
+    ? "*"
+    : process.env.CORS_ORIGIN
+      ? process.env.CORS_ORIGIN.split(",").map((value) => value.trim())
+      : true,
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
