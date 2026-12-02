@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import KekaDemoPanel from './components/KekaDemoPanel.jsx';
 
 const KEY = 'shift-tracker-v1';
 const dateKey = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
@@ -214,6 +215,7 @@ export default function App() {
         <p>You’ve earned your time to unwind.</p>
       </section>}
     </section>
+    <KekaDemoPanel />
     {shiftComplete && <div className="confetti" aria-hidden="true">{Array.from({ length: 32 }, (_, i) => <span key={i} style={{ '--i': i }} />)}</div>}
     <footer>Local-first · No account required · Your time stays private</footer>
   </main>;
