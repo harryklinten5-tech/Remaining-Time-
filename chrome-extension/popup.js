@@ -2,7 +2,7 @@ const status = document.getElementById('status');
 const button = document.getElementById('sync');
 
 function readVisibleTimesheet() {
-  const normalize = value => String(value || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  const normalize = value => String(value || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const aliases = {
     date: ['date', 'work date', 'timesheet date', 'entry date', 'day'],
     project: ['project', 'project name'],
