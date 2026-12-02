@@ -2,7 +2,7 @@
 
 Migrated from a single HTML file to React + Vite.
 
-## Run the frontend locally
+## Run locally
 
 ```sh
 npm install
@@ -11,13 +11,17 @@ npm run dev
 
 ## Daily data
 
-- Entries are stored in browser localStorage on the current device.
-- The entry is scoped to the browser's local calendar date and is cleared when that date changes, including when the app is reopened after midnight.
+- Shift entries are stored in browser localStorage on the current device and expire at local midnight.
 - Time inputs validate hours/minutes and support HH:MM or HH.MM. Clock input validates 12-hour AM/PM or 24-hour format.
 - With a shift start time, estimated end is start plus shift length. Without it, remaining duration counts down from now.
 
-## Keka synchronization service
+## Import your Keka timesheet (no Developer API)
 
-A separate Node.js service under `server/` can sync authorized Keka attendance records to PostgreSQL on a daily schedule. See [server/README.md](server/README.md) for setup, Keka admin prerequisites, environment variables, API routes, and security requirements.
+1. Open the Keka mobile app and navigate to your own Timesheet.
+2. Use the export/share option available in your Keka app/account to export the required date range.
+3. Save the exported file on your phone.
+4. In Remaining Time, choose **Import from Keka** and select that file.
 
-The service is not enabled by the frontend by default. Keka credentials must only be configured in the backend deployment environment.
+Supported import formats are CSV, Excel (.xlsx/.xls), and JSON. The importer maps common date, project, task, and logged-hours column names and previews the first eight entries. If Keka only shares a PDF or image in your tenant, that format is not parsed by this importer; export CSV/Excel if Keka offers it, or the export format will need a separate parser.
+
+No Keka login, API credentials, browser-session extraction, or background Keka access is used. The user explicitly chooses the exported file. Imported records are kept in this browser's localStorage and are not uploaded to a server. Re-import after exporting updated timesheet data.
