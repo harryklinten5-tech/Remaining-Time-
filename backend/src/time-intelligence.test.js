@@ -10,7 +10,7 @@ const events = [
 
 test("builds totals and category shares from captured events", () => {
   const report = buildTimeReport(events);
-  assert.equal(report.totals.trackedMinutes, 150);
+  assert.equal(report.totals.trackedMinutes, 180);
   assert.equal(report.totals.focusMinutes, 60);
   assert.equal(report.totals.communicationMinutes, 90);
   assert.equal(report.totals.unclassifiedMinutes, 30);
