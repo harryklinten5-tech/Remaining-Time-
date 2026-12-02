@@ -17,11 +17,23 @@ npm run dev
 
 ## Import your Keka timesheet (no Developer API)
 
-1. Open the Keka mobile app and navigate to your own Timesheet.
-2. Use the export/share option available in your Keka app/account to export the required date range.
-3. Save the exported file on your phone.
-4. In Remaining Time, choose **Import from Keka** and select that file.
+### Chrome extension
 
-Supported import formats are CSV, Excel (.xlsx/.xls), and JSON. The importer maps common date, project, task, and logged-hours column names and previews the first eight entries. If Keka only shares a PDF or image in your tenant, that format is not parsed by this importer; export CSV/Excel if Keka offers it, or the export format will need a separate parser.
+1. Follow [the extension installation guide](chrome-extension/README.md).
+2. Sign in to Keka in Chrome and open your own Timesheet page and the required date range.
+3. Click the extension and choose **Read visible timesheet**.
+4. Save the generated JSON file.
+5. In Remaining Time, choose **Import from Keka** and select the downloaded JSON file.
 
-No Keka login, API credentials, browser-session extraction, or background Keka access is used. The user explicitly chooses the exported file. Imported records are kept in this browser's localStorage and are not uploaded to a server. Re-import after exporting updated timesheet data.
+The extension reads table cells rendered in the active tab only after you click its button. It does not read passwords, cookies, or session tokens, and it does not call Keka APIs. If Keka paginates the timesheet, export each page/range separately.
+
+### Manual file import
+
+You can also select a Keka CSV, Excel (.xlsx/.xls), or JSON export directly. The importer maps common date, project, task, and logged-hours column names and previews the first eight entries.
+
+## Privacy and limitations
+
+- No Keka Developer API, OAuth credentials, private endpoints, or background Keka access are used.
+- The extension downloads a local JSON file; Remaining Time stores imported records in this browser's localStorage. Nothing is uploaded to a server.
+- The extension's table reader depends on the Keka UI layout used by your organization. If it cannot recognize the visible table, provide a redacted screenshot or sample export so the mapping can be adjusted.
+- This is user-triggered import, not automatic scheduled sync. Chrome must be open and you initiate each export.
