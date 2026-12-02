@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { parseKekaTimesheet } from './kekaTimesheet.js';
+import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'remaining-time-keka-timesheet-v1';
 
@@ -13,77 +12,80 @@ function loadImported() {
 }
 
 export default function KekaTimesheetImport() {
-  const inputRef = useRef(null);
   const [imported, setImported] = useState(loadImported);
-  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  async function handleFile(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const rows = await parseKekaTimesheet(file);
+  useEffect(() => {
+    function receiveKekaSync(event) {
+      const incoming = event.detail;
+      if (!Array.isArray(incoming?.data) || !incoming.data.length) {
+        setMessage('Keka sync did not contain any timesheet entries.');
+        return;
+      }
+
+      const rows = incoming.data.map(row => ({
+        date: String(row.date ?? '').trim(),
+        project: String(row.project ?? '').trim(),
+        task: String(row.task ?? '').trim(),
+        hours: String(row.hours ?? '').trim(),
+        employee: String(row.employee ?? '').trim()
+      })).filter(row => row.date && row.hours);
+
+      if (!rows.length) {
+        setMessage('No valid date and hours entries were found. Check the visible Keka table columns.');
+        return;
+      }
+
       const result = {
-        fileName: file.name,
+        fileName: 'Keka browser sync',
         importedAt: new Date().toISOString(),
         rows
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
-      setImported(result);
-      setMessage(`Imported ${rows.length} timesheet entries successfully.`);
-    } catch (error) {
-      setMessage(error.message || 'Unable to import this file.');
-    } finally {
-      setBusy(false);
-      event.target.value = '';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
+        setImported(result);
+        setMessage(`Synced ${rows.length} timesheet entries from Keka.`);
+      } catch {
+        setMessage('Could not save the Keka timesheet in this browser. Check available storage.');
+      }
     }
-  }
+
+    window.addEventListener('remaining-time:keka-sync', receiveKekaSync);
+    return () => window.removeEventListener('remaining-time:keka-sync', receiveKekaSync);
+  }, []);
 
   function clearImport() {
     localStorage.removeItem(STORAGE_KEY);
     setImported(null);
-    setMessage('Imported timesheet data cleared from this device.');
+    setMessage('Synced timesheet data cleared from this device.');
   }
 
   return <section className="keka-import" aria-labelledby="keka-import-title">
     <div className="keka-import-heading">
       <div>
-        <p className="eyebrow">KEKA TIMESHEET IMPORT</p>
-        <h2 id="keka-import-title">Import from Keka</h2>
-        <p>Use the Chrome extension to export the timesheet currently visible in your logged-in Keka tab, then import its JSON file here.</p>
+        <p className="eyebrow">KEKA TIMESHEET</p>
+        <h2 id="keka-import-title">Keka sync</h2>
+        <p>Open your logged-in Keka Timesheet in Chrome, then use the Remaining Time extension to sync the visible entries directly here.</p>
       </div>
       <span className="keka-mark" aria-hidden="true">K</span>
     </div>
 
     <ol className="import-steps">
-      <li>Install the unpacked extension from the <code>chrome-extension</code> folder (see its README).</li>
-      <li>In Chrome, log in to Keka and open your own Timesheet and required date range.</li>
-      <li>Click the extension, choose <strong>Read visible timesheet</strong>, and save the JSON file.</li>
-      <li>Select that downloaded JSON file below. CSV and Excel exports are also supported.</li>
+      <li>Keep this Remaining Time app open in a Chrome tab.</li>
+      <li>In another tab, sign in to Keka and open your own Timesheet page and required date range.</li>
+      <li>Click the Remaining Time extension and choose <strong>Sync visible timesheet</strong>.</li>
+      <li>Return to this page. Synced entries appear below automatically.</li>
     </ol>
 
-    <input
-      ref={inputRef}
-      className="file-input-hidden"
-      type="file"
-      accept=".csv,.xlsx,.xls,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-      onChange={handleFile}
-    />
-    <button className="primary import-button" type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-      {busy ? 'Importing…' : 'Choose Keka export file'}
-    </button>
-    <p className="import-hint">Supported formats: JSON from the Chrome extension, CSV, and Excel (.xlsx/.xls). No Developer API, credentials, cookies, or session tokens are used.</p>
-
+    <p className="import-hint">No file export or upload is needed. Sync runs only when you click the extension and reads the visible Keka table.</p>
     {message && <p className="import-message" role="status">{message}</p>}
 
     {imported && <>
       <div className="import-summary">
-        <div><strong>{imported.rows.length}</strong><span>entries imported</span></div>
-        <div><strong>{new Date(imported.importedAt).toLocaleString()}</strong><span>last import</span></div>
+        <div><strong>{imported.rows.length}</strong><span>entries synced</span></div>
+        <div><strong>{new Date(imported.importedAt).toLocaleString()}</strong><span>last sync</span></div>
       </div>
-      <p className="import-filename">File: {imported.fileName}</p>
+      <p className="import-filename">Source: {imported.fileName}</p>
       <div className="timesheet-table-wrap">
         <table className="timesheet-table">
           <thead><tr><th>Date</th><th>Project</th><th>Task</th><th>Hours</th></tr></thead>
@@ -93,10 +95,10 @@ export default function KekaTimesheetImport() {
             </tr>)}
           </tbody>
         </table>
-        {imported.rows.length > 8 && <p className="import-hint">Showing the first 8 of {imported.rows.length} imported entries.</p>}
+        {imported.rows.length > 8 && <p className="import-hint">Showing the first 8 of {imported.rows.length} synced entries.</p>}
       </div>
-      <button className="secondary clear-import" type="button" onClick={clearImport}>Clear imported data</button>
+      <button className="secondary clear-import" type="button" onClick={clearImport}>Clear synced data</button>
     </>}
-    <p className="privacy">Your imported timesheet stays in this browser on this device. It is not uploaded to a server.</p>
+    <p className="privacy">Timesheet entries are stored locally in this browser. They are not uploaded to a server.</p>
   </section>;
 }
