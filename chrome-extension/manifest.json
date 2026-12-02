@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Remaining Time — Keka Sync",
-  "version": "1.0.0",
-  "description": "Export the visible Keka timesheet from your logged-in browser session for import into Remaining Time.",
-  "permissions": ["activeTab", "scripting", "downloads"],
+  "version": "1.1.0",
+  "description": "Sync the visible Keka timesheet directly into the open Remaining Time app.",
+  "permissions": ["activeTab", "scripting", "downloads", "tabs"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_title": "Sync visible Keka timesheet",
     "default_popup": "popup.html"
