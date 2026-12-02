@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Remaining Time — Keka Sync</title>
   <style>
-    *{box-sizing:border-box}body{width:310px;margin:0;padding:18px;font:13px/1.5 system-ui,sans-serif;color:#202944;background:#fff}
-    h1{font-size:16px;margin:0 0 6px}p{color:#68738b;margin:0 0 14px}
+    *{box-sizing:border-box}body{width:330px;margin:0;padding:18px;font:13px/1.5 system-ui,sans-serif;color:#202944;background:#fff}
+    h1{font-size:16px;margin:0 0 6px}p{color:#68738b;margin:0 0 12px}
+    label{display:block;font-size:12px;font-weight:650;margin:0 0 6px}
+    input{width:100%;padding:9px 10px;border:1px solid #d8deea;border-radius:8px;margin-bottom:12px;font:12px system-ui,sans-serif}
     button{width:100%;padding:11px 14px;border:0;border-radius:9px;background:#5655cc;color:#fff;font-weight:700;cursor:pointer}
     button:disabled{opacity:.6;cursor:wait}#status{margin:12px 0 0;font-size:12px;overflow-wrap:anywhere}
     .note{margin-top:14px;padding-top:12px;border-top:1px solid #edf0f5;font-size:11px;color:#8992a5}
@@ -14,10 +16,12 @@
 </head>
 <body>
   <h1>Sync from Keka</h1>
-  <p>Open your own Timesheet in Keka, then export the visible table.</p>
-  <button id="sync">Read visible timesheet</button>
+  <p>Keep Remaining Time open in another tab. Enter its address once, then sync from your active Keka tab.</p>
+  <label for="app-url">Remaining Time app URL</label>
+  <input id="app-url" type="url" value="http://localhost:5173" placeholder="https://your-app.example">
+  <button id="sync">Sync visible timesheet</button>
   <p id="status" role="status" aria-live="polite"></p>
-  <div class="note">Reads only the currently visible page. No API calls, passwords, cookies, or background access.</div>
+  <div class="note">Reads only the visible Keka table after your click. Chrome asks permission to connect to the app origin. No Keka API, credentials, cookies, or session-token access.</div>
   <script src="popup.js"></script>
 </body>
 </html>
