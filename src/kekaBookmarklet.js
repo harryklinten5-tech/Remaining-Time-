@@ -1,17 +1,7 @@
-export function createKekaBookmarklet(form) {
-  const initial = JSON.stringify({
-    shiftHours: Number(form.shiftHours) || 8,
-    completed: form.completed || '00:00',
-    startDate: form.startDate || (() => {
-      const d = new Date();
-      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-    })(),
-    startTime: form.startTime || '09:00',
-  });
-
-  // Keep the bookmarklet self-contained: it runs in the Keka page and does not
-  // depend on this app's origin, Angular internals, or Keka's component classes.
-  const runtime = function (defaults) {
+export function createKekaBookmarklet() {
+  // This runs in the user's authenticated Keka tab. The request is same-origin,
+  // uses the existing Keka session, and only reads the employee's attendance summary.
+  const runtime = function () {
     try {
       const host = location.hostname.toLowerCase();
       if (host !== 'keka.com' && !host.endsWith('.keka.com')) {
@@ -23,21 +13,10 @@ export function createKekaBookmarklet(form) {
       const existing = document.querySelector(selector);
       if (existing) {
         if (existing.__remainingTimeTimer) clearInterval(existing.__remainingTimeTimer);
+        if (existing.__remainingTimeSync) clearInterval(existing.__remainingTimeSync);
         existing.remove();
         return;
       }
-
-      const storageKey = 'remaining-time-keka-widget-v2';
-      const today = () => {
-        const d = new Date();
-        return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-      };
-
-      let data = { ...defaults };
-      try {
-        const stored = JSON.parse(localStorage.getItem(storageKey) || 'null');
-        if (stored && stored.date === today() && stored.values) data = { ...data, ...stored.values };
-      } catch (_) {}
 
       const node = document.createElement('div');
       node.setAttribute('data-remaining-time-keka-widget', 'true');
@@ -53,90 +32,134 @@ export function createKekaBookmarklet(form) {
 
       const shadow = node.attachShadow({ mode: 'open' });
       const style = document.createElement('style');
-      style.textContent = '*{box-sizing:border-box}.panel{width:320px;max-width:calc(100vw - 24px);color:#17213b;background:#fff;border:1px solid #e2e7f0;border-radius:16px;box-shadow:0 18px 55px #11182735;font:13px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden}.top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#f7f8ff;border-bottom:1px solid #edf0f6}.brand{font-weight:800;font-size:12px}.close{border:0;background:transparent;color:#68728a;font-size:22px;cursor:pointer;line-height:1}.body{padding:14px}.eyebrow{margin:0 0 5px;color:#6d70d7;font-size:10px;font-weight:800;letter-spacing:.12em}.clock{font:600 30px/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:-1.5px;color:#14775a;margin:4px 0}.sub{color:#748096;font-size:11px;margin:0 0 12px}.progress{height:7px;border-radius:9px;background:#edf1f6;overflow:hidden;margin:12px 0 14px}.bar{height:100%;width:0;background:#36a783;border-radius:9px;transition:width .2s}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:grid;gap:4px;color:#536078;font-size:10px;font-weight:700}.field input,.field select{width:100%;min-width:0;height:34px;border:1px solid #dce2ed;border-radius:8px;padding:0 8px;background:#fbfcff;color:#17213b;font:12px system-ui}.meta{display:flex;justify-content:space-between;gap:12px;padding-top:10px;margin-top:10px;border-top:1px solid #edf0f5;color:#69758a;font-size:11px}.meta strong{color:#293650;font-weight:700}.note{margin:12px 0 0;color:#9aa3b3;font-size:10px}';
+      style.textContent = '*{box-sizing:border-box}.panel{width:330px;max-width:calc(100vw - 24px);color:#17213b;background:#fff;border:1px solid #e2e7f0;border-radius:16px;box-shadow:0 18px 55px #11182735;font:13px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden}.top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#f7f8ff;border-bottom:1px solid #edf0f6}.brand{font-weight:800;font-size:12px}.connection{font-size:10px;color:#18805e;font-weight:700;margin-left:auto;margin-right:10px}.connection.bad{color:#b45309}.close{border:0;background:transparent;color:#68728a;font-size:22px;cursor:pointer;line-height:1}.body{padding:14px}.eyebrow{margin:0 0 5px;color:#6d70d7;font-size:10px;font-weight:800;letter-spacing:.12em}.clock{font:600 30px/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:-1.5px;color:#14775a;margin:4px 0}.sub{color:#748096;font-size:11px;margin:0 0 12px}.progress{height:7px;border-radius:9px;background:#edf1f6;overflow:hidden;margin:12px 0 14px}.bar{height:100%;width:0;background:#36a783;border-radius:9px;transition:width .2s}.meta{display:flex;justify-content:space-between;gap:12px;padding-top:10px;margin-top:10px;border-top:1px solid #edf0f5;color:#69758a;font-size:11px}.meta strong{color:#293650;font-weight:700;text-align:right}.error{padding:10px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:11px;overflow-wrap:anywhere}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.refresh{border:1px solid #dce2ed;border-radius:8px;background:#fff;color:#34415a;padding:7px 10px;font:600 11px system-ui;cursor:pointer}.sync{font-size:10px;color:#98a1b1}.note{margin:12px 0 0;color:#9aa3b3;font-size:10px}';
       const panel = document.createElement('section');
       panel.className = 'panel';
-      panel.setAttribute('aria-label', 'Remaining Time widget');
-      panel.innerHTML = '<header class="top"><span class="brand">⌛ Remaining Time</span><button class="close" type="button" aria-label="Close widget">×</button></header><div class="body"><p class="eyebrow">TIME LEFT IN YOUR SHIFT</p><div class="clock" id="clock">--:--:--</div><p class="sub" id="status">Calculating your shift…</p><div class="progress"><div class="bar" id="bar"></div></div><div class="grid"><label class="field">Shift length<select id="hours"></select></label><label class="field">Already worked<input id="worked" inputmode="numeric" maxlength="6" placeholder="00:00"></label><label class="field">Start date<input id="date" type="date"></label><label class="field">Start time<input id="time" type="time"></label></div><div class="meta"><span>Estimated finish</span><strong id="finish">—</strong></div><div class="meta"><span>Completed</span><strong id="done">—</strong></div><p class="note">Stored only in this Keka browser profile. Keka attendance is not changed.</p></div>';
+      panel.setAttribute('aria-label', 'Keka-connected Remaining Time widget');
+      panel.innerHTML = '<header class="top"><span class="brand">⌛ Remaining Time</span><span class="connection" id="connection">Connecting to Keka…</span><button class="close" type="button" aria-label="Close widget">×</button></header><div class="body"><p class="eyebrow">TIME LEFT IN YOUR KEKA SHIFT</p><div class="clock" id="clock">--:--:--</div><p class="sub" id="status">Reading today’s attendance…</p><div class="progress"><div class="bar" id="bar"></div></div><div class="meta"><span>Effective hours worked</span><strong id="worked">—</strong></div><div class="meta"><span>Required effective hours</span><strong id="required">—</strong></div><div class="meta"><span>Break taken</span><strong id="break">—</strong></div><div class="meta"><span>Estimated finish</span><strong id="finish">—</strong></div><p class="error" id="error" hidden></p><div class="actions"><button class="refresh" id="refresh" type="button">↻ Refresh from Keka</button><span class="sync" id="sync">Not synced</span></div><p class="note">Read-only · Uses your signed-in Keka attendance session. Does not change attendance.</p></div>';
       shadow.append(style, panel);
-
-      // Append as a direct body child, alongside (not inside) Keka's Angular
-      // root. This keeps the widget out of Angular's managed DOM while giving
-      // the browser a normal document-body containing block for fixed positioning.
-      const mount = document.body || document.documentElement;
-      mount.appendChild(node);
+      (document.body || document.documentElement).appendChild(node);
 
       const $ = (selector) => shadow.querySelector(selector);
-      for (let i = 1; i <= 12; i += 1) {
-        const option = document.createElement('option');
-        option.value = String(i);
-        option.textContent = i + (i === 1 ? ' hour' : ' hours');
-        $('#hours').appendChild(option);
-      }
-
-      $('#hours').value = String(data.shiftHours);
-      $('#worked').value = data.completed;
-      $('#date').value = data.startDate;
-      $('#time').value = data.startTime;
-
-      const parseWorked = (value) => {
-        const match = /^(\d{1,3}):(\d{2})$/.exec(String(value).trim());
-        if (!match || Number(match[2]) > 59) return null;
-        return Number(match[1]) * 60 + Number(match[2]);
+      const state = { completedMinutes: 0, targetMinutes: 0, breakMinutes: 0, liveSince: null, syncedAt: null, record: null, error: '', busy: false, nonWorking: false };
+      const pad = n => String(n).padStart(2, '0');
+      const dateKey = () => {
+        const d = new Date();
+        return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
       };
-      const save = () => {
-        try { localStorage.setItem(storageKey, JSON.stringify({ date: today(), values: data })); } catch (_) {}
+      const formatMinutes = value => {
+        const minutes = Math.max(0, Math.round(value || 0));
+        return Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
+      };
+      const parseHHMM = value => {
+        const m = /^(\d+)h\s*(\d+)m$/i.exec(String(value || '').trim());
+        return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+      };
+      const currentCompleted = () => {
+        const liveExtra = state.liveSince ? Math.max(0, (Date.now() - state.liveSince) / 60000) : 0;
+        return state.completedMinutes + liveExtra;
       };
       const render = () => {
-        const total = Number(data.shiftHours) * 60;
-        const completed = parseWorked(data.completed);
-        const start = new Date(String(data.startDate) + 'T' + String(data.startTime) + ':00');
-        if (!Number.isFinite(total) || total < 60 || total > 720 || completed === null || completed < 0 || completed > total || !Number.isFinite(start.getTime())) {
+        if (state.error) {
           $('#clock').textContent = '--:--:--';
-          $('#status').textContent = 'Check shift length, worked time, date and start time.';
-          $('#finish').textContent = '—';
-          $('#done').textContent = '—';
+          $('#status').textContent = 'Keka attendance could not be loaded.';
+          $('#error').hidden = false;
+          $('#error').textContent = state.error;
+          $('#connection').textContent = 'Not connected';
+          $('#connection').classList.add('bad');
+          return;
+        }
+        $('#error').hidden = true;
+        if (!state.record) return;
+        $('#connection').textContent = '● Keka connected';
+        $('#connection').classList.remove('bad');
+        if (state.nonWorking || state.targetMinutes <= 0) {
+          $('#clock').textContent = '—';
+          $('#status').textContent = 'No scheduled working hours found for today.';
           $('#bar').style.width = '0%';
+          $('#worked').textContent = formatMinutes(state.completedMinutes);
+          $('#required').textContent = 'No shift';
+          $('#break').textContent = formatMinutes(state.breakMinutes);
+          $('#finish').textContent = '—';
           return;
         }
-        const end = new Date(start.getTime() + (total - completed) * 60000);
-        const seconds = Math.max(0, Math.floor((end.getTime() - Date.now()) / 1000));
-        const pad = (n) => String(n).padStart(2, '0');
+        const completed = currentCompleted();
+        const remaining = Math.max(0, state.targetMinutes - completed);
+        const seconds = Math.max(0, Math.ceil(remaining * 60));
         $('#clock').textContent = pad(Math.floor(seconds / 3600)) + ':' + pad(Math.floor((seconds % 3600) / 60)) + ':' + pad(seconds % 60);
-        $('#status').textContent = seconds === 0 ? 'Your shift is complete. Time to unwind!' : 'until your estimated shift end';
-        $('#finish').textContent = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(end);
-        $('#done').textContent = Math.floor(completed / 60) + 'h ' + completed % 60 + 'm';
-        $('#bar').style.width = Math.min(100, (completed / total) * 100) + '%';
+        $('#status').textContent = remaining <= 0 ? 'Your required effective hours are complete.' : (state.liveSince ? 'Counting your active Keka work session.' : 'Based on your latest Keka attendance entries.');
+        $('#bar').style.width = Math.min(100, completed / state.targetMinutes * 100) + '%';
+        $('#worked').textContent = formatMinutes(completed);
+        $('#required').textContent = formatMinutes(state.targetMinutes);
+        $('#break').textContent = formatMinutes(state.breakMinutes);
+        const finish = new Date(Date.now() + seconds * 1000);
+        $('#finish').textContent = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(finish);
       };
-      const update = (field, value) => { data[field] = value; save(); render(); };
 
-      $('#hours').addEventListener('change', (event) => update('shiftHours', Number(event.target.value)));
-      $('#worked').addEventListener('change', (event) => {
-        const value = event.target.value.trim();
-        if (parseWorked(value) === null) {
-          event.target.setCustomValidity('Use HH:MM, for example 07:30.');
-          event.target.reportValidity();
-          return;
+      const sync = async () => {
+        if (state.busy) return;
+        state.busy = true;
+        $('#refresh').textContent = 'Syncing…';
+        try {
+          const response = await fetch(location.origin + '/k/attendance/api/mytime/attendance/summary', {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json, text/plain, */*', 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          if (!response.ok) throw new Error('Keka attendance request failed (HTTP ' + response.status + ').');
+          const payload = await response.json();
+          if (!payload || payload.succeeded === false || !Array.isArray(payload.data)) {
+            throw new Error('Keka returned an unexpected attendance response. Reload Attendance Logs and try again.');
+          }
+          const today = dateKey();
+          const record = payload.data.find(item => String(item.attendanceDate || '').slice(0, 10) === today);
+          if (!record) throw new Error('Could not find today’s attendance record. Open Keka Attendance Logs and refresh the page.');
+          const effectiveHours = Number(record.totalEffectiveHours);
+          const targetHours = Number(record.shiftEffectiveDuration);
+          const shiftHours = Number(record.shiftDuration);
+          if (!Number.isFinite(effectiveHours)) throw new Error('Keka did not provide today’s effective-hours value.');
+          const target = Number.isFinite(targetHours) && targetHours > 0 ? targetHours : shiftHours - Number(record.shiftBreakDuration || 0);
+          state.completedMinutes = Math.max(0, Math.round(effectiveHours * 60));
+          state.targetMinutes = Math.max(0, Math.round(target * 60));
+          state.breakMinutes = Math.max(0, Math.round(Number(record.totalBreakDuration || 0) * 60));
+          state.nonWorking = Boolean(record.isNonWorkingDay) || state.targetMinutes <= 0;
+          state.record = record;
+          state.liveSince = null;
+          const logs = Array.isArray(record.timeEntries) ? record.timeEntries.filter(x => !x.isDeleted) : [];
+          const last = logs.length ? logs[logs.length - 1] : null;
+          // Keka uses punchStatus 0 for an IN punch and 1 for an OUT punch.
+          // Only add live elapsed time when the final event is an unpaired IN.
+          if (last && Number(last.punchStatus) === 0) {
+            const stamp = new Date(last.actualTimestamp || last.timestamp).getTime();
+            if (Number.isFinite(stamp) && stamp <= Date.now()) state.liveSince = stamp;
+          }
+          state.syncedAt = Date.now();
+          state.error = '';
+          $('#sync').textContent = 'Synced ' + new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(state.syncedAt));
+        } catch (error) {
+          state.error = error && error.message ? error.message : String(error);
+        } finally {
+          state.busy = false;
+          $('#refresh').textContent = '↻ Refresh from Keka';
+          render();
         }
-        event.target.setCustomValidity('');
-        update('completed', value);
-      });
-      $('#date').addEventListener('change', (event) => update('startDate', event.target.value));
-      $('#time').addEventListener('change', (event) => update('startTime', event.target.value));
+      };
 
-      let timer = null;
+      let timer = setInterval(render, 1000);
+      let syncTimer = setInterval(sync, 30000);
       $('.close').addEventListener('click', () => {
-        if (timer) clearInterval(timer);
+        clearInterval(timer);
+        clearInterval(syncTimer);
         node.remove();
       });
-      save();
-      render();
-      timer = setInterval(render, 1000);
+      $('#refresh').addEventListener('click', sync);
       node.__remainingTimeTimer = timer;
+      node.__remainingTimeSync = syncTimer;
+      sync();
     } catch (error) {
       alert('Remaining Time could not start on this Keka page: ' + (error && error.message ? error.message : String(error)));
     }
   };
-
-  return 'javascript:(' + runtime.toString() + ')(' + initial + ');void(0);';
+  return 'javascript:(' + runtime.toString() + ')();void(0);';
 }
