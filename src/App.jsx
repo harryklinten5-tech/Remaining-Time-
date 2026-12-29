@@ -145,6 +145,7 @@ export default function App() {
   }, [form, now]);
 
   const shiftComplete = !result.error && result.seconds === 0;
+  const progressPercent = result.error ? 0 : Math.min(100, Math.round(result.completed / (Number(form.shiftHours) * 60) * 100));
 
   useEffect(() => {
     if (result.error) { setSaved(false); return; }
@@ -203,6 +204,8 @@ export default function App() {
         <p className="eyebrow">TIME REMAINING</p>
         <h2>{result.error ? '--:--:--' : duration(result.seconds)}</h2>
         <p>until your estimated shift end</p>
+        <div className="result-progress" role="progressbar" aria-label="Shift completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressPercent}><span style={{ width: progressPercent + '%' }} /></div>
+        <div className="result-progress-label"><span>{progressPercent}% completed</span><span>{result.error ? '—' : duration(result.remaining * 60) + ' left'}</span></div>
         <div><span>Estimated end (12-hour)</span><strong>{result.error ? '—' : formatTime(result.end, true)}</strong></div>
         <div><span>Estimated end (24-hour)</span><strong>{result.error ? '—' : formatTime(result.end, false)}</strong></div>
         <div><span>Completed</span><strong>{result.error ? '—' : Math.floor(result.completed / 60) + 'h ' + result.completed % 60 + 'm'}</strong></div>
