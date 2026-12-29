@@ -107,7 +107,13 @@ export default function App() {
   const [saved, setSaved] = useState(false);
   const [showKekaSetup, setShowKekaSetup] = useState(false);
   const [bookmarkletCopied, setBookmarkletCopied] = useState(false);
+  const bookmarkletAnchorRef = useRef(null);
   const bookmarklet = useMemo(() => createKekaBookmarklet(form), [form]);
+  useEffect(() => {
+    // React 19 sanitizes javascript: URLs passed through JSX props. Set the
+    // bookmarklet URL directly on the DOM node so browsers can drag it as a bookmark.
+    if (bookmarkletAnchorRef.current) bookmarkletAnchorRef.current.setAttribute('href', bookmarklet);
+  }, [bookmarklet, showKekaSetup]);
   useEffect(() => {
     const tick = () => {
       setNow(Date.now());
@@ -246,7 +252,7 @@ export default function App() {
           <p className="eyebrow">BROWSER BOOKMARKLET</p>
           <h2 id="keka-modal-title">Add Remaining Time to Keka</h2>
           <p className="keka-modal-intro">Drag the bookmark below onto your browser’s bookmarks bar. Then open Keka and click it to launch your live shift widget.</p>
-          <a className="bookmarklet-drag" href={bookmarklet} draggable="true" onDragStart={event => { event.dataTransfer.setData('text/uri-list', bookmarklet); event.dataTransfer.setData('text/plain', bookmarklet); event.dataTransfer.effectAllowed = 'copy'; }}>
+          <a ref={bookmarkletAnchorRef} className="bookmarklet-drag" href="#remaining-time-bookmark" draggable="true" onDragStart={event => { event.dataTransfer.setData('text/uri-list', bookmarklet); event.dataTransfer.setData('text/plain', bookmarklet); event.dataTransfer.effectAllowed = 'copy'; }}>
             <span className="bookmarklet-drag-icon" aria-hidden="true">⌛</span>
             <span><strong>Remaining Time</strong><small>Drag to bookmarks bar</small></span>
             <span className="bookmarklet-drag-handle" aria-hidden="true">⠿</span>
