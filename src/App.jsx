@@ -245,17 +245,24 @@ export default function App() {
           <button className="keka-modal-close" type="button" aria-label="Close" onClick={() => setShowKekaSetup(false)}>×</button>
           <p className="eyebrow">BROWSER BOOKMARKLET</p>
           <h2 id="keka-modal-title">Add Remaining Time to Keka</h2>
-          <p className="keka-modal-intro">Create a browser bookmark using this code. When you open Keka, click the bookmark to show your countdown widget.</p>
+          <p className="keka-modal-intro">Drag the bookmark below onto your browser’s bookmarks bar. Then open Keka and click it to launch your live shift widget.</p>
+          <a className="bookmarklet-drag" href={bookmarklet} draggable="true" onDragStart={event => { event.dataTransfer.setData('text/uri-list', bookmarklet); event.dataTransfer.setData('text/plain', bookmarklet); event.dataTransfer.effectAllowed = 'copy'; }}>
+            <span className="bookmarklet-drag-icon" aria-hidden="true">⌛</span>
+            <span><strong>Remaining Time</strong><small>Drag to bookmarks bar</small></span>
+            <span className="bookmarklet-drag-handle" aria-hidden="true">⠿</span>
+          </a>
           <ol className="keka-steps">
-            <li>Copy the bookmark code below.</li>
-            <li>Create a new browser bookmark named <strong>Remaining Time</strong>.</li>
-            <li>Paste the copied code into the bookmark’s URL or address field and save it.</li>
-            <li>Open your Keka workspace and click the bookmark.</li>
+            <li>Show your browser’s bookmarks bar if it is hidden.</li>
+            <li>Drag the <strong>Remaining Time</strong> tile above onto the bookmarks bar.</li>
+            <li>Open your Keka workspace and click the saved bookmark.</li>
           </ol>
-          <textarea className="bookmarklet-code" aria-label="Bookmarklet code" readOnly value={bookmarklet} onFocus={event => event.currentTarget.select()} />
-          <button className="primary keka-copy-button" type="button" onClick={copyBookmarklet}>{bookmarkletCopied ? 'Copied bookmark code' : 'Copy bookmark code'}</button>
+          <div className="keka-mobile-fallback">
+            <p>Using a browser that does not support dragging?</p>
+            <button className="primary keka-copy-button" type="button" onClick={copyBookmarklet}>{bookmarkletCopied ? 'Bookmark action copied' : 'Copy for manual mobile setup'}</button>
+            <small>Use your browser’s bookmark manager to create a bookmark named “Remaining Time” and paste the copied action into its URL field. The code is never displayed here.</small>
+          </div>
           <p className="keka-security-note"><strong>Privacy:</strong> The bookmark runs only on Keka domains, adds an isolated widget, and stores its settings in that Keka browser profile. It does not read or change Keka attendance records.</p>
-          <p className="keka-security-note">The code is initialized with the values currently entered here. Browser security prevents a Keka page from reading this app’s local storage, so update the bookmark code if you later change the tracker settings.</p>
+          <p className="keka-security-note">The bookmark captures the tracker values at the time it is added. If you change those values later, add the bookmark again to refresh them.</p>
         </section>
       </div>}
     </section>
