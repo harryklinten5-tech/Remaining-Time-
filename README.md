@@ -18,18 +18,9 @@ npm run dev
 
 ## Keka bookmarklet
 
-The **Add Keka bookmark** action generates a bookmarklet from the values currently entered in the tracker.
+The Keka integration is a browser bookmarklet. In the app, choose **Add Keka bookmark** and drag the **Remaining Time** tile onto your desktop browser's bookmarks bar. Open Keka and click the saved bookmark to show the floating shift widget.
 
-1. Open the tracker and choose **Add Keka bookmark**.
-2. Copy the generated bookmark code.
-3. Create a browser bookmark called **Remaining Time** and paste the code into its URL/address field.
-4. Open your Keka workspace and click the bookmark. A small countdown widget appears in the bottom-right corner.
-5. Use the widget fields to adjust shift length, completed time, start date, and start time. Its settings are saved in that browser's Keka site storage for the current local day.
+If the browser does not support dragging links to the bookmarks bar (common on mobile), use **Copy for manual mobile setup** and create a bookmark named **Remaining Time** in the browser's bookmark manager, pasting the copied action into its URL field. The JavaScript is not displayed in the app.
 
-The widget displays the live time remaining, estimated finish time, completed time, and a progress bar. Click its × control to remove it; click the bookmark again to toggle it off.
+The bookmark captures the current shift settings when it is added. Re-add it after changing the tracker settings. The widget stores its own settings in Keka-origin local storage and does not read or modify Keka attendance records.
 
-### Browser security and data boundaries
-
-A bookmarklet cannot read another website's local storage. Therefore, the generated bookmark contains a snapshot of the tracker values at the time it is copied. If the tracker values change later, regenerate the bookmark code and update the saved bookmark. Changes made inside the Keka widget are stored separately under Keka's origin.
-
-The bookmarklet runs only on keka.com and its subdomains. It renders inside a Shadow DOM overlay to avoid interfering with Keka's page styles. It does not call Keka APIs, scrape attendance data, change Keka records, or transmit data to a server. The widget is a personal display/calculator only.
