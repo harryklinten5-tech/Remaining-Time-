@@ -49,30 +49,45 @@
     return day === now.getDate() && monthIndex === now.getMonth();
   }
 
-  // Keka's Effective Hours excludes an open IN → OUT session.
-  // Read the currently visible LOG popover only; no API or backend access.
+  // Cache the latest open IN punch while Keka's detail popover is open.
+  // Keka removes that detail DOM when the popover closes, so the cached
+  // punch is retained and its elapsed duration keeps advancing.
+  let lastKnownActivePunch = null;
+
   function readActivePunch() {
+    const todayKey = dateKeyLocal();
+    if (lastKnownActivePunch?.date !== todayKey) lastKnownActivePunch = null;
     const candidates = [...document.querySelectorAll('body *')]
       .filter(element => {
-        if (!visible(element) || element === widget || widget?.contains(element)) return false;
-        const value = clean(element.innerText);
+        if (element === widget || widget?.contains(element)) return false;
+        const value = clean(element.innerText || element.textContent);
         if (!value || value.length > 1800 || !/\bmissing\b/i.test(value)) return false;
         if (!isTodayDateLabel(value)) return false;
         return (value.match(/\b\d{1,2}:\d{2}:\d{2}\b/g) || []).length >= 2;
       })
-      .sort((a, b) => clean(a.innerText).length - clean(b.innerText).length);
-    if (!candidates.length) return null;
-    const logText = clean(candidates[0].innerText);
+      .sort((a, b) => clean(a.innerText || a.textContent).length - clean(b.innerText || b.textContent).length);
+
+    if (!candidates.length) return lastKnownActivePunch;
+    const logText = clean(candidates[0].innerText || candidates[0].textContent);
     const times = [...logText.matchAll(/\b(\d{1,2}):(\d{2}):(\d{2})\b/g)];
-    // An odd punch count means the last real punch is an unmatched IN.
-    if (!times.length || times.length % 2 === 0) return null;
+    if (!times.length) return lastKnownActivePunch;
+    // An odd count means the final punch is an IN without a matching OUT.
+    if (times.length % 2 === 0) {
+      lastKnownActivePunch = null;
+      return null;
+    }
     const last = times[times.length - 1];
     const now = new Date();
     const activeSince = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(last[1]), Number(last[2]), Number(last[3]));
-    if (!Number.isFinite(activeSince.getTime()) || activeSince.getTime() > Date.now() + 120000) return null;
-    return { activeSince, logText };
+    if (!Number.isFinite(activeSince.getTime()) || activeSince.getTime() > Date.now() + 120000) return lastKnownActivePunch;
+    lastKnownActivePunch = { date: todayKey, activeSince, logText };
+    return lastKnownActivePunch;
   }
 
+  function dateKeyLocal() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
   function readTodayRow() {
     const root = document.querySelector(ROOT_SELECTOR);
     if (!root) return { status: 'waiting', message: 'Waiting for Keka Attendance Logs to load…' };
@@ -143,9 +158,9 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
 
     const style = document.createElement('style');
     style.textContent = `
-      *{box-sizing:border-box}.panel{width:360px;max-width:calc(100vw - 24px);color:#17213b;background:#fff;border:1px solid #e2e7f0;border-radius:16px;box-shadow:0 18px 55px #11182735;overflow:hidden;font:13px/1.45 Inter,system-ui,-apple-system,sans-serif}
+      *{box-sizing:border-box}.panel{width:360px;max-width:calc(100vw - 24px);color:#17213b;background:#fff;border:1px solid #e2e7f0;border-radius:18px;box-shadow:0 20px 60px #11182730;overflow:hidden;font:13px/1.5 Inter,system-ui,-apple-system,sans-serif;transform-origin:bottom right;animation:panel-in .24s cubic-bezier(.2,.8,.2,1) both}@keyframes panel-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.panel{animation:none}.bar{transition:none}}
       .top{display:flex;align-items:center;gap:9px;padding:12px 14px;background:#f7f8ff;border-bottom:1px solid #edf0f6}.brand{font-size:12px;font-weight:800}.status{margin-left:auto;color:#18805e;font-size:10px;font-weight:750}.status.bad{color:#b45309}.close{border:0;background:transparent;color:#68728a;font-size:22px;cursor:pointer;line-height:1;padding:0 2px}
-      .body{padding:14px}.eyebrow{margin:0 0 5px;color:#6d70d7;font-size:10px;font-weight:800;letter-spacing:.12em}.clock{margin:5px 0;color:#14775a;font:650 30px/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:-1.4px}.sub{margin:0 0 12px;color:#748096;font-size:11px}.progress{height:7px;margin:12px 0 14px;border-radius:9px;background:#edf1f6;overflow:hidden}.bar{height:100%;width:0;background:#36a783;border-radius:9px}.meta{display:flex;justify-content:space-between;gap:12px;padding-top:9px;margin-top:9px;border-top:1px solid #edf0f5;color:#69758a;font-size:11px}.meta strong{color:#293650;font-weight:700;text-align:right}.error{padding:10px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:11px;overflow-wrap:anywhere}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.action{padding:7px 10px;border:1px solid #dce2ed;border-radius:8px;background:#fff;color:#34415a;font:600 11px system-ui;cursor:pointer}.details{display:none;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8fb;padding:9px;border-radius:8px;font:10px/1.4 ui-monospace,monospace;color:#475569;margin-top:10px}.note{margin:12px 0 0;color:#9aa3b3;font-size:10px}
+      .body{padding:14px}.eyebrow{margin:0 0 5px;color:#6d70d7;font-size:10px;font-weight:800;letter-spacing:.12em}.clock{margin:5px 0;color:#14775a;font:650 32px/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:-1.4px;font-variant-numeric:tabular-nums;transition:color .2s}.sub{margin:0 0 12px;color:#748096;font-size:11px}.progress{height:7px;margin:12px 0 14px;border-radius:9px;background:#edf1f6;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#36a783,#10a783);border-radius:9px;transition:width .45s ease}.meta{display:flex;justify-content:space-between;gap:12px;padding-top:9px;margin-top:9px;border-top:1px solid #edf0f5;color:#69758a;font-size:11px}.meta strong{color:#293650;font-weight:700;text-align:right}.error{padding:10px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:11px;overflow-wrap:anywhere}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.action{padding:7px 10px;border:1px solid #dce2ed;border-radius:8px;background:#fff;color:#34415a;font:600 11px system-ui;cursor:pointer}.details{display:none;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8fb;padding:9px;border-radius:8px;font:10px/1.4 ui-monospace,monospace;color:#475569;margin-top:10px}.note{margin:12px 0 0;color:#9aa3b3;font-size:10px}
       @media(max-width:420px){.panel{width:calc(100vw - 20px)} }
     `;
     const panel = document.createElement('section');
@@ -163,7 +178,7 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
       <div class="meta"><span>Estimated finish*</span><strong id="finish">—</strong></div>
       <p class="error" id="error" hidden></p>
       <div class="actions"><button class="action" id="refresh" type="button">↻ Refresh</button><button class="action" id="inspect" type="button">Show detected values</button></div>
-      <pre class="details" id="details"></pre><p class="note">*Assumes no additional breaks. Reads Keka’s visible DOM only; no API or backend requests.</p></div>`;
+      <pre class="details" id="details"></pre><p class="note">*Assumes no additional breaks. The latest open IN punch stays active after the LOG details close. Reads Keka’s page DOM only.</p></div>`;
     widgetShadow.append(style, panel);
     (document.body || document.documentElement).appendChild(widget);
 
@@ -215,7 +230,7 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
     $('#break').textContent = formatDuration(reading.breakMinutes);
     $('#gross').textContent = formatDuration(reading.gross);
     $('#arrival').textContent = reading.arrival;
-    $('#bar').style.width = `${Math.min(100, reading.effective / requiredMinutes * 100)}%`;
+    $('#bar').style.width = `${Math.min(100, effectiveTotal / requiredMinutes * 100)}%`;
     $('#finish').textContent = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(Date.now() + remaining * 60_000));
     $('#error').hidden = true;
     $('#error').textContent = '';
