@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Remaining Time for Keka",
+  "description": "Shows remaining effective work time from the attendance values already rendered in your Keka tab.",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Remaining Time settings",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [{
+    "matches": ["https://*.keka.com/*", "https://keka.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
