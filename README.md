@@ -11,16 +11,18 @@ npm run dev
 
 ## Daily data
 
-- Entries are stored in browser localStorage on the current device.
-- The entry is scoped to the browser's local calendar date and is cleared when that date changes, including when the app is reopened after midnight.
+- Manual tracker entries are stored in browser localStorage on the current device.
+- Entries are scoped to the browser's local calendar date and cleared when that date changes.
 - Time inputs validate hours/minutes and support HH:MM or HH.MM. Clock input validates 12-hour AM/PM or 24-hour format.
-- With a shift start time, estimated end is start plus shift length. Without it, remaining duration counts down from now.
 
 ## Keka bookmarklet
 
-The Keka integration is a browser bookmarklet. In the app, choose **Add Keka bookmark** and drag the **Remaining Time** tile onto your desktop browser's bookmarks bar. Open Keka and click the saved bookmark to show the floating shift widget.
+- Open **Add Keka bookmark** in the app and copy the bookmarklet into a browser bookmark's URL field.
+- Open your signed-in Keka workspace, preferably the Attendance Logs page, then run the bookmark.
+- The bookmarklet makes a read-only, same-origin request to Keka's attendance summary API using the existing signed-in browser session.
+- It reads the day's effective hours, shift target, break duration and attendance punches. It refreshes from Keka every 30 seconds and updates the countdown every second.
+- The active session is detected by comparing the latest IN punch with the latest completed OUT pair. This handles Keka's extra status events after an IN punch.
+- It does not send attendance data to the Remaining Time app or write attendance changes to Keka.
+- If the bookmarklet code changes, delete the old bookmark and create it again because saved bookmarks do not update automatically.
 
-If the browser does not support dragging links to the bookmarks bar (common on mobile), use **Copy for manual mobile setup** and create a bookmark named **Remaining Time** in the browser's bookmark manager, pasting the copied action into its URL field. The JavaScript is not displayed in the app.
-
-The bookmark captures the current shift settings when it is added. Re-add it after changing the tracker settings. The widget stores its own settings in Keka-origin local storage and does not read or modify Keka attendance records.
-
+If your browser blocks JavaScript bookmarks (some mobile browsers do), use a supported desktop browser or move to a browser extension.
