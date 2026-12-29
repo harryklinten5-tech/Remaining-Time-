@@ -15,14 +15,13 @@ npm run dev
 - Entries are scoped to the browser's local calendar date and cleared when that date changes.
 - Time inputs validate hours/minutes and support HH:MM or HH.MM. Clock input validates 12-hour AM/PM or 24-hour format.
 
-## Keka bookmarklet
+## Keka DOM integration
 
 - Open **Add Keka bookmark** in the app and copy the bookmarklet into a browser bookmark's URL field.
-- Open your signed-in Keka workspace, preferably the Attendance Logs page, then run the bookmark.
-- The bookmarklet makes a read-only, same-origin request to Keka's attendance summary API using the existing signed-in browser session.
-- It reads the day's effective hours, shift target, break duration and attendance punches. It refreshes from Keka every 30 seconds and updates the countdown every second.
-- The active session is detected by comparing the latest IN punch with the latest completed OUT pair. This handles Keka's extra status events after an IN punch.
-- It does not send attendance data to the Remaining Time app or write attendance changes to Keka.
+- Open your signed-in Keka workspace on Attendance Logs and run the bookmark.
+- The bookmark reads visible text and attendance table rows from the currently rendered Keka page.
+- It uses a MutationObserver to rescan when the page content changes and updates the countdown locally.
+- It does not call Keka attendance APIs, use fetch/XHR, read cookies, send attendance data to a backend, or modify Keka.
+- The DOM field mapping is heuristic and may need adjustment to the exact labels and table structure in your Keka workspace. Use **Show captured text** in the overlay to inspect what was detected.
 - If the bookmarklet code changes, delete the old bookmark and create it again because saved bookmarks do not update automatically.
 
-If your browser blocks JavaScript bookmarks (some mobile browsers do), use a supported desktop browser or move to a browser extension.
