@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createKekaBookmarklet } from './kekaBookmarklet.js';
 
 const KEY = 'shift-tracker-v1';
 const dateKey = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
@@ -104,6 +105,15 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState(false);
+  const [showKekaSetup, setShowKekaSetup] = useState(false);
+  const [bookmarkletCopied, setBookmarkletCopied] = useState(false);
+  const bookmarkletAnchorRef = useRef(null);
+  const bookmarklet = useMemo(() => createKekaBookmarklet(form), [form]);
+  useEffect(() => {
+    // React 19 sanitizes javascript: URLs passed through JSX props. Set the
+    // bookmarklet URL directly on the DOM node so browsers can drag it as a bookmark.
+    if (bookmarkletAnchorRef.current) bookmarkletAnchorRef.current.setAttribute('href', bookmarklet);
+  }, [bookmarklet, showKekaSetup]);
   useEffect(() => {
     const tick = () => {
       setNow(Date.now());
@@ -168,6 +178,22 @@ export default function App() {
     setMessage('');
   };
   const reset = () => { localStorage.removeItem(KEY); setForm(DEFAULTS); setSaved(false); setMessage(''); };
+  const copyBookmarklet = async () => {
+    try {
+      await navigator.clipboard.writeText(bookmarklet);
+      setBookmarkletCopied(true);
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = bookmarklet;
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      setBookmarkletCopied(copied);
+    }
+  };
 
   return <main className="page">
     <section className="card">
@@ -208,11 +234,43 @@ export default function App() {
         <div><span>Estimated end (24-hour)</span><strong>{result.error ? '—' : formatTime(result.end, false)}</strong></div>
         <div><span>Completed</span><strong>{result.error ? '—' : Math.floor(result.completed / 60) + 'h ' + result.completed % 60 + 'm'}</strong></div>
       </section>
+      <section className="keka-integration">
+        <div className="keka-copy">
+          <span className="keka-icon" aria-hidden="true">↗</span>
+          <div><strong>Use Remaining Time inside Keka</strong><p>Add a bookmark that opens a live shift widget on your Keka page.</p></div>
+        </div>
+        <button className="keka-button" type="button" onClick={() => { setShowKekaSetup(true); setBookmarkletCopied(false); }}>Add Keka bookmark</button>
+      </section>
       {shiftComplete && <section className="celebration" aria-live="polite" aria-label="Shift complete">
         <p className="eyebrow">SHIFT COMPLETE</p>
         <h2>Great work today!</h2>
         <p>You’ve earned your time to unwind.</p>
       </section>}
+      {showKekaSetup && <div className="keka-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowKekaSetup(false); }}>
+        <section className="keka-modal" role="dialog" aria-modal="true" aria-labelledby="keka-modal-title">
+          <button className="keka-modal-close" type="button" aria-label="Close" onClick={() => setShowKekaSetup(false)}>×</button>
+          <p className="eyebrow">BROWSER BOOKMARKLET</p>
+          <h2 id="keka-modal-title">Add Remaining Time to Keka</h2>
+          <p className="keka-modal-intro">Drag the bookmark below onto your browser’s bookmarks bar. Then open Keka and click it to launch your live shift widget.</p>
+          <a ref={bookmarkletAnchorRef} className="bookmarklet-drag" href="#remaining-time-bookmark" draggable="true" onDragStart={event => { event.dataTransfer.setData('text/uri-list', bookmarklet); event.dataTransfer.setData('text/plain', bookmarklet); event.dataTransfer.effectAllowed = 'copy'; }}>
+            <span className="bookmarklet-drag-icon" aria-hidden="true">⌛</span>
+            <span><strong>Remaining Time</strong><small>Drag to bookmarks bar</small></span>
+            <span className="bookmarklet-drag-handle" aria-hidden="true">⠿</span>
+          </a>
+          <ol className="keka-steps">
+            <li>Show your browser’s bookmarks bar if it is hidden.</li>
+            <li>Drag the <strong>Remaining Time</strong> tile above onto the bookmarks bar.</li>
+            <li>Open your Keka workspace and click the saved bookmark.</li>
+          </ol>
+          <div className="keka-mobile-fallback">
+            <p>Using a browser that does not support dragging?</p>
+            <button className="primary keka-copy-button" type="button" onClick={copyBookmarklet}>{bookmarkletCopied ? 'Bookmark action copied' : 'Copy for manual mobile setup'}</button>
+            <small>Use your browser’s bookmark manager to create a bookmark named “Remaining Time” and paste the copied action into its URL field. The code is never displayed here.</small>
+          </div>
+          <p className="keka-security-note"><strong>Privacy:</strong> The bookmark runs only on Keka domains, adds an isolated widget, and stores its settings in that Keka browser profile. It does not read or change Keka attendance records.</p>
+          <p className="keka-security-note">The bookmark captures the tracker values at the time it is added. If you change those values later, add the bookmark again to refresh them.</p>
+        </section>
+      </div>}
     </section>
     {shiftComplete && <div className="confetti" aria-hidden="true">{Array.from({ length: 32 }, (_, i) => <span key={i} style={{ '--i': i }} />)}</div>}
     <footer>Local-first · No account required · Your time stays private</footer>

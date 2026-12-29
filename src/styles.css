@@ -23,3 +23,22 @@ label input:not([type=checkbox]),label select{width:100%;height:45px;border:1px 
 @media(prefers-reduced-motion:reduce){.celebration,.confetti span{animation:none}.confetti span{opacity:.35;top:10px}}
 footer{margin-top:16px;font-size:11px;color:#9aa3b5;text-align:center}
 @media(max-width:520px){.page{padding:12px 9px}.card{border-radius:18px}.header{padding:25px 18px 20px}form{padding:21px 19px 23px}.result{margin:0 19px 19px;padding:19px 15px}.celebration{margin:0 19px 20px;padding:22px 14px}.buttons{flex-direction:column}.secondary{width:100%}}
+
+
+.keka-integration{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 30px 24px;padding:16px;border:1px solid #e5e8f4;border-radius:14px;background:#fafaff}
+.keka-copy{display:flex;align-items:center;gap:11px;min-width:0}.keka-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#eeeefe;color:#5b5bd6;font-size:19px;font-weight:700}
+.keka-copy strong{display:block;color:#293650;font-size:12px}.keka-copy p{margin:4px 0 0;color:#818ba0;font-size:11px;line-height:1.45}
+.keka-button{flex:0 0 auto;border:1px solid #d9daf7;border-radius:9px;background:#fff;color:#5151c5;padding:10px 12px;font-size:11px;font-weight:800;cursor:pointer}.keka-button:hover{background:#f2f2ff}
+.keka-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#11182780;backdrop-filter:blur(4px)}
+.keka-modal{position:relative;width:min(100%,520px);max-height:min(90vh,760px);overflow:auto;padding:28px;border:1px solid #e5e8f2;border-radius:20px;background:#fff;box-shadow:0 24px 90px #10182d40}
+.keka-modal-close{position:absolute;top:13px;right:16px;border:0;background:transparent;color:#788197;font-size:26px;cursor:pointer}.keka-modal h2{margin:8px 28px 8px 0;color:#1e2943;font-size:23px;letter-spacing:-.04em}.keka-modal-intro{margin:0;color:#778198;font-size:12px;line-height:1.6}
+.keka-steps{padding-left:19px;margin:17px 0;color:#56627a;font-size:12px;line-height:1.8}.keka-steps li{padding-left:3px}.bookmarklet-code{display:block;width:100%;height:88px;resize:vertical;padding:10px;border:1px solid #dfe4ee;border-radius:9px;background:#f8f9fc;color:#58647a;font:10px/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
+.keka-copy-button{width:100%;margin-top:10px}.keka-security-note{margin:13px 0 0;color:#8a93a6;font-size:10px;line-height:1.6}.keka-security-note strong{color:#5f6b81}
+@media(max-width:520px){.keka-integration{margin:0 19px 19px;align-items:stretch;flex-direction:column}.keka-button{width:100%}.keka-modal{padding:24px 18px}.keka-modal h2{font-size:20px}}
+
+.bookmarklet-drag{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 10px;padding:15px;border:1px dashed #aaa9ed;border-radius:12px;background:linear-gradient(135deg,#f7f7ff,#fff);color:#333c62;text-decoration:none;cursor:grab;user-select:none}
+.bookmarklet-drag:active{cursor:grabbing}.bookmarklet-drag:focus-visible{outline:3px solid #7775e8;outline-offset:3px}
+.bookmarklet-drag-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#eeeefe;font-size:22px}
+.bookmarklet-drag strong,.bookmarklet-drag small{display:block}.bookmarklet-drag strong{font-size:13px}.bookmarklet-drag small{margin-top:3px;color:#858da1;font-size:10px}
+.bookmarklet-drag-handle{margin-left:auto;color:#8b8bd9;font-size:23px}.keka-mobile-fallback{margin-top:14px;padding:12px;border:1px solid #edf0f6;border-radius:10px;background:#fafbfe}
+.keka-mobile-fallback p{margin:0;color:#69758a;font-size:11px}.keka-mobile-fallback .keka-copy-button{margin-top:8px}.keka-mobile-fallback small{display:block;margin-top:8px;color:#8992a5;font-size:10px;line-height:1.5}
