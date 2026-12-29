@@ -127,12 +127,27 @@ export function createKekaBookmarklet() {
           state.record = record;
           state.liveSince = null;
           const logs = Array.isArray(record.timeEntries) ? record.timeEntries.filter(x => !x.isDeleted) : [];
-          const last = logs.length ? logs[logs.length - 1] : null;
-          // Keka uses punchStatus 0 for an IN punch and 1 for an OUT punch.
-          // Only add live elapsed time when the final event is an unpaired IN.
-          if (last && Number(last.punchStatus) === 0) {
-            const stamp = new Date(last.actualTimestamp || last.timestamp).getTime();
-            if (Number.isFinite(stamp) && stamp <= Date.now()) state.liveSince = stamp;
+          // Keka can append a status-4/system event after an IN event at the same
+          // timestamp. Therefore the final array item is not a reliable clock state.
+          // Compare the latest IN punch with the latest completed OUT pair instead.
+          const inPunches = logs
+            .filter(item => Number(item.punchStatus) === 0)
+            .map(item => new Date(item.actualTimestamp || item.timestamp).getTime())
+            .filter(stamp => Number.isFinite(stamp));
+          const pairOuts = Array.isArray(record.validInOutPairs)
+            ? record.validInOutPairs
+                .map(pair => new Date(pair.outTime).getTime())
+                .filter(stamp => Number.isFinite(stamp))
+            : [];
+          const fallbackOuts = logs
+            .filter(item => Number(item.punchStatus) === 1)
+            .map(item => new Date(item.actualTimestamp || item.timestamp).getTime())
+            .filter(stamp => Number.isFinite(stamp));
+          const latestIn = inPunches.length ? Math.max(...inPunches) : null;
+          const allOuts = pairOuts.length ? pairOuts : fallbackOuts;
+          const latestOut = allOuts.length ? Math.max(...allOuts) : null;
+          if (latestIn !== null && latestIn <= Date.now() && (latestOut === null || latestIn > latestOut)) {
+            state.liveSince = latestIn;
           }
           state.syncedAt = Date.now();
           state.error = '';
