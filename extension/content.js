@@ -65,7 +65,10 @@
         if (!isTodayDateLabel(value)) return false;
         return (value.match(/\b\d{1,2}:\d{2}:\d{2}\b/g) || []).length >= 2;
       })
-      .sort((a, b) => clean(a.innerText || a.textContent).length - clean(b.innerText || b.textContent).length);
+      .sort((a, b) => {
+        const count = element => (clean(element.innerText || element.textContent).match(/\\b\\d{1,2}:\\d{2}:\\d{2}\\b/g) || []).length;
+        return count(b) - count(a) || clean(a.innerText || a.textContent).length - clean(b.innerText || b.textContent).length;
+      });
 
     if (!candidates.length) return lastKnownActivePunch;
     const logText = clean(candidates[0].innerText || candidates[0].textContent);
