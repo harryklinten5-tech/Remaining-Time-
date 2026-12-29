@@ -49,6 +49,30 @@
     return day === now.getDate() && monthIndex === now.getMonth();
   }
 
+  // Keka's Effective Hours excludes an open IN → OUT session.
+  // Read the currently visible LOG popover only; no API or backend access.
+  function readActivePunch() {
+    const candidates = [...document.querySelectorAll('body *')]
+      .filter(element => {
+        if (!visible(element) || element === widget || widget?.contains(element)) return false;
+        const value = clean(element.innerText);
+        if (!value || value.length > 1800 || !/\bmissing\b/i.test(value)) return false;
+        if (!isTodayDateLabel(value)) return false;
+        return (value.match(/\b\d{1,2}:\d{2}:\d{2}\b/g) || []).length >= 2;
+      })
+      .sort((a, b) => clean(a.innerText).length - clean(b.innerText).length);
+    if (!candidates.length) return null;
+    const logText = clean(candidates[0].innerText);
+    const times = [...logText.matchAll(/\b(\d{1,2}):(\d{2}):(\d{2})\b/g)];
+    // An odd punch count means the last real punch is an unmatched IN.
+    if (!times.length || times.length % 2 === 0) return null;
+    const last = times[times.length - 1];
+    const now = new Date();
+    const activeSince = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(last[1]), Number(last[2]), Number(last[3]));
+    if (!Number.isFinite(activeSince.getTime()) || activeSince.getTime() > Date.now() + 120000) return null;
+    return { activeSince, logText };
+  }
+
   function readTodayRow() {
     const root = document.querySelector(ROOT_SELECTOR);
     if (!root) return { status: 'waiting', message: 'Waiting for Keka Attendance Logs to load…' };
@@ -86,15 +110,23 @@
       };
     }
 
+    const activePunch = readActivePunch();
     return {
       status: 'ready',
       date: clean(todayRow.querySelector('.w-250')?.innerText) || 'Today',
       effective,
+      activeSince: activePunch?.activeSince ?? null,
       breakMinutes,
       gross,
       arrival: arrivalText || '—',
       emptyAttendance,
-      debug: `Date: ${clean(todayRow.querySelector('.w-250')?.innerText)}\nEffective: ${effectiveText}\nBreak: ${breakText}\nGross: ${grossText}\nArrival: ${arrivalText}`
+      debug: `Date: ${clean(todayRow.querySelector('.w-250')?.innerText)}
+Effective (Keka completed): ${effectiveText}
+Break: ${breakText}
+Gross: ${grossText}
+Arrival: ${arrivalText}
+Active IN: ${activePunch ? activePunch.activeSince.toLocaleTimeString() : 'No open punch log detected'}
+Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an active session.'}`
     };
   }
 
@@ -169,10 +201,17 @@
       return;
     }
 
-    const remaining = Math.max(0, requiredMinutes - reading.effective);
+    // Completed IN/OUT pairs are already in Keka's total; add only the open interval.
+    const activeMinutes = reading.activeSince
+      ? Math.max(0, Math.floor((Date.now() - reading.activeSince.getTime()) / 60000))
+      : 0;
+    const effectiveTotal = reading.effective + activeMinutes;
+    const remaining = Math.max(0, requiredMinutes - effectiveTotal);
     $('#remaining').textContent = formatDuration(remaining);
-    $('#summary').textContent = `${reading.date} · Remaining effective work time`;
-    $('#effective').textContent = formatDuration(reading.effective);
+    $('#summary').textContent = reading.activeSince
+      ? `${reading.date} · Includes live time since ${reading.activeSince.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+      : `${reading.date} · Remaining effective work time`;
+    $('#effective').textContent = formatDuration(effectiveTotal);
     $('#break').textContent = formatDuration(reading.breakMinutes);
     $('#gross').textContent = formatDuration(reading.gross);
     $('#arrival').textContent = reading.arrival;
@@ -214,6 +253,8 @@
         }
       }
     });
+
+    window.setInterval(scanAndRender, 30000);
 
     const observer = new MutationObserver(scheduleScan);
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
