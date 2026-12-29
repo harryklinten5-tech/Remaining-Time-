@@ -31,9 +31,9 @@ It waits for the row whose date matches the browser's local date. It does not ac
 
 ## Calculation
 
-`remaining effective time = required effective duration - today's effective hours`
+`remaining effective time = required effective duration - (Keka completed effective hours + current open IN session elapsed time)`
 
-Gross hours and break taken are displayed for context but are not added to effective hours. Estimated finish is labelled as an estimate and assumes no additional breaks.
+Keka's completed Effective Hours already includes closed IN/OUT intervals. If today's LOG details show an unmatched final IN punch (followed by MISSING OUT), the extension adds elapsed time from that latest IN. It caches that punch in the content-script memory, so closing the LOG details does not stop the calculation. When the details are opened again, the latest punch sequence refreshes the cache; a completed OUT clears it. Gross hours and break taken are displayed for context and are not added separately. Estimated finish assumes no additional breaks.
 
 ## Privacy and limits
 
@@ -42,7 +42,7 @@ Gross hours and break taken are displayed for context but are not added to effec
 - Does not read cookies, tokens, or local Keka storage.
 - Does not write to or change Keka attendance data.
 - Attendance data stays in the current browser tab; only the configured target duration is stored using Chrome extension local storage.
-- The countdown is a remaining effective-duration value, not a second-by-second live work clock. It refreshes when Keka changes the visible DOM or when the user presses Refresh.
+- The widget refreshes the active session every 30 seconds and when Keka changes the DOM. The latest open IN punch remains cached in the current tab after the LOG details are closed.
 - If Keka changes its DOM, use **Show detected values** to inspect the row and update the selectors.
 
 The extension is currently a locally installable developer build, not a published Chrome Web Store listing.
