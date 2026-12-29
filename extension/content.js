@@ -240,6 +240,7 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
   }
 
   function scanAndRender() {
+    if (widget?.isConnected) widget.style.display = 'block';
     latestReading = readTodayRow();
     // Do not inject on unrelated Keka pages. Wait until the Attendance Logs
     // component and today's Angular-rendered row exist.
@@ -254,6 +255,22 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
     window.clearTimeout(observerTimer);
     observerTimer = window.setTimeout(scanAndRender, 250);
   }
+
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message?.type !== 'REMAINING_TIME_FETCH_KEKA_DOM') return false;
+    try {
+      scanAndRender();
+      sendResponse({
+        ok: true,
+        status: latestReading?.status ?? 'waiting',
+        message: latestReading?.message ?? 'Keka attendance DOM scanned.',
+        date: latestReading?.date ?? null
+      });
+    } catch (error) {
+      sendResponse({ ok: false, status: 'error', message: error?.message || 'Unable to scan the Keka page.' });
+    }
+    return true;
+  });
 
   function start() {
     chrome.storage.local.get({ requiredHours: DEFAULT_REQUIRED_HOURS }, values => {
