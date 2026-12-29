@@ -256,9 +256,42 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
     observerTimer = window.setTimeout(scanAndRender, 250);
   }
 
+  function openFirstAttendanceRowButton() {
+    const root = document.querySelector(ROOT_SELECTOR);
+    if (!root) return { clicked: false, message: 'Attendance Logs component is not loaded yet.' };
+
+    const rows = [...root.querySelectorAll('.attendance-logs-row.ng-star-inserted')].filter(visible);
+    const todayRow = rows.find(row => isTodayDateLabel(row.querySelector('.w-250')?.innerText));
+    const targetRow = todayRow || rows[0];
+    if (!targetRow) return { clicked: false, message: 'No rendered attendance data row was found.' };
+
+    // Open the first action button in the first available (preferably today’s) data row.
+    const firstButton = targetRow.querySelector('button');
+    if (!firstButton) return { clicked: false, message: 'No button was found inside the attendance data row.' };
+    firstButton.click();
+    return { clicked: true, message: 'Clicked the first button in the attendance data row.' };
+  }
+
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type !== 'REMAINING_TIME_FETCH_KEKA_DOM') return false;
     try {
+      if (message?.type === 'REMAINING_TIME_OPEN_FIRST_ROW_BUTTON') {
+        const result = openFirstAttendanceRowButton();
+        // Keka updates the Angular DOM after opening the row action/details.
+        window.setTimeout(() => {
+          scanAndRender();
+          sendResponse({
+            ok: true,
+            clicked: result.clicked,
+            status: latestReading?.status ?? 'waiting',
+            message: result.clicked
+              ? (latestReading?.message ?? result.message)
+              : result.message,
+            date: latestReading?.date ?? null
+          });
+        }, result.clicked ? 500 : 0);
+        return true;
+      }
       scanAndRender();
       sendResponse({
         ok: true,
