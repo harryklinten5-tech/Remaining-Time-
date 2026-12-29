@@ -12,7 +12,7 @@
   let widgetShadow = null;
   let latestReading = null;
 
-  const clean = value => String(value ?? '').replace(/\\s+/g, ' ').trim();
+  const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
   const visible = element => {
     if (!element?.getBoundingClientRect) return false;
     const rect = element.getBoundingClientRect();
@@ -21,15 +21,15 @@
   };
 
   function parseDuration(value) {
-    const text = clean(value).replace(/\\+/g, ' ').toLowerCase();
-    let match = /(?:^|\\s)(\\d{1,3})\\s*h\\s*(\\d{1,2})\\s*m?(?:\\s|$)/i.exec(text);
+    const text = clean(value).replace(/\+/g, ' ').toLowerCase();
+    let match = /(?:^|\s)(\d{1,3})\s*h\s*(\d{1,2})\s*m?(?:\s|$)/i.exec(text);
     if (match && Number(match[2]) < 60) return Number(match[1]) * 60 + Number(match[2]);
-    match = /(\\d+(?:\\.\\d+)?)\\s*(?:h|hr|hrs|hour|hours)\\s*(\\d+)?\\s*(?:m|min|mins|minute|minutes)?/i.exec(text);
+    match = /(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\s*(\d+)?\s*(?:m|min|mins|minute|minutes)?/i.exec(text);
     if (match) {
       const minutes = Number(match[2] || 0);
       if (minutes < 60) return Math.round(Number(match[1]) * 60 + minutes);
     }
-    match = /(?:^|\\s)(\\d{1,3}):(\\d{2})(?:\\s|$)/.exec(text);
+    match = /(?:^|\s)(\d{1,3}):(\d{2})(?:\s|$)/.exec(text);
     if (match && Number(match[2]) < 60) return Number(match[1]) * 60 + Number(match[2]);
     return null;
   }
@@ -41,8 +41,8 @@
 
   function isTodayDateLabel(label, now = new Date()) {
     const text = clean(label).toLowerCase();
-    if (/\\btoday\\b/.test(text)) return true;
-    const match = /(?:mon|tue|wed|thu|fri|sat|sun)?\\s*,?\\s*(\\d{1,2})\\s+([a-z]{3,})/i.exec(text);
+    if (/\btoday\b/.test(text)) return true;
+    const match = /(?:mon|tue|wed|thu|fri|sat|sun)?\s*,?\s*(\d{1,2})\s+([a-z]{3,})/i.exec(text);
     if (!match) return false;
     const day = Number(match[1]);
     const monthIndex = MONTHS.findIndex(month => month === match[2].slice(0, 3).toLowerCase());
@@ -94,7 +94,7 @@
       gross,
       arrival: arrivalText || '—',
       emptyAttendance,
-      debug: `Date: ${clean(todayRow.querySelector('.w-250')?.innerText)}\\nEffective: ${effectiveText}\\nBreak: ${breakText}\\nGross: ${grossText}\\nArrival: ${arrivalText}`
+      debug: `Date: ${clean(todayRow.querySelector('.w-250')?.innerText)}\nEffective: ${effectiveText}\nBreak: ${breakText}\nGross: ${grossText}\nArrival: ${arrivalText}`
     };
   }
 
