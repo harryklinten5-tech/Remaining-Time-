@@ -237,7 +237,7 @@ export default function App() {
       <section className="keka-integration">
         <div className="keka-copy">
           <span className="keka-icon" aria-hidden="true">↗</span>
-          <div><strong>Use Remaining Time inside Keka</strong><p>Add a bookmark that reads your live attendance summary from Keka and calculates your remaining effective work time.</p></div>
+          <div><strong>Use Remaining Time inside Keka</strong><p>Add a bookmark that reads the attendance information already visible on your Keka page and calculates your remaining effective work time.</p></div>
         </div>
         <button className="keka-button" type="button" onClick={() => { setShowKekaSetup(true); setBookmarkletCopied(false); }}>Add Keka bookmark</button>
       </section>
@@ -251,7 +251,7 @@ export default function App() {
           <button className="keka-modal-close" type="button" aria-label="Close" onClick={() => setShowKekaSetup(false)}>×</button>
           <p className="eyebrow">BROWSER BOOKMARKLET</p>
           <h2 id="keka-modal-title">Add Remaining Time to Keka</h2>
-          <p className="keka-modal-intro">This version connects to Keka’s attendance summary using your existing signed-in session. It reads today’s effective hours, required shift duration and break time, then refreshes automatically.</p>
+          <p className="keka-modal-intro">This version reads the visible content of your open Keka Attendance Logs page. It does not call Keka APIs or send attendance data to a backend.</p>
           <button className="primary keka-copy-button" type="button" onClick={copyBookmarklet}>{bookmarkletCopied ? 'Bookmarklet copied' : 'Copy Keka bookmarklet'}</button>
           <textarea
             aria-label="Keka bookmarklet code"
@@ -270,7 +270,7 @@ export default function App() {
           <div className="keka-mobile-fallback">
             <small>On Chrome for Android, first save any normal bookmark, then edit that bookmark and replace its URL with the copied code. If Chrome strips <code>javascript:</code>, the bookmarklet cannot run in that browser; we’ll switch to a Chrome extension.</small>
           </div>
-          <p className="keka-security-note"><strong>Privacy:</strong> The bookmark makes a read-only request to Keka’s same-origin attendance summary API using your existing session. It does not send your attendance data to Remaining Time or modify Keka records.</p>
+          <p className="keka-security-note"><strong>Privacy:</strong> The bookmark reads visible page text and table rows in your current Keka tab. It does not make network requests, read cookies, send attendance data to a server or modify Keka.</p>
           <p className="keka-security-note">After this update, delete any older “Remaining Time” bookmark and create a fresh one. Saved bookmarks contain their own copy of the code and do not update automatically when this app changes.</p>
         </section>
       </div>}
