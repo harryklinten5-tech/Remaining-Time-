@@ -273,7 +273,7 @@ Punch log: ${activePunch?.logText ?? 'Open today’s LOG details to detect an ac
   }
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message?.type !== 'REMAINING_TIME_FETCH_KEKA_DOM') return false;
+    if (!['REMAINING_TIME_FETCH_KEKA_DOM', 'REMAINING_TIME_OPEN_FIRST_ROW_BUTTON'].includes(message?.type)) return false;
     try {
       if (message?.type === 'REMAINING_TIME_OPEN_FIRST_ROW_BUTTON') {
         const result = openFirstAttendanceRowButton();
