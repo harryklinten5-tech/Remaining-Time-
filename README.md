@@ -19,9 +19,9 @@ npm run dev
 
 - Open **Add Keka bookmark** in the app and copy the bookmarklet into a browser bookmark's URL field.
 - Open your signed-in Keka workspace on Attendance Logs and run the bookmark.
-- The bookmark reads visible text and attendance table rows from the currently rendered Keka page.
+- Keka renders Attendance Logs as Angular `div` rows, not a standard HTML table. The bookmark reads `.attendance-logs-row` and its visible `.w-50` cells: Effective Hours, Break Taken, Gross Hours, and Arrival.\n- The required effective-hours target comes from the shift length configured in the Remaining Time app; the bookmark does not mistake Keka’s “Today (Flexible Timings) Duration” for a work target.
 - It uses a MutationObserver to rescan when the page content changes and updates the countdown locally.
 - It does not call Keka attendance APIs, use fetch/XHR, read cookies, send attendance data to a backend, or modify Keka.
-- The DOM field mapping is heuristic and may need adjustment to the exact labels and table structure in your Keka workspace. Use **Show captured text** in the overlay to inspect what was detected.
+- The DOM mapping follows the supplied Keka Attendance Logs sample. Use **Show captured text** in the overlay if your workspace renders a different structure.
 - If the bookmarklet code changes, delete the old bookmark and create it again because saved bookmarks do not update automatically.
 
