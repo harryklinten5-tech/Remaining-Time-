@@ -60,9 +60,11 @@ export function createKekaBookmarklet(form) {
       panel.innerHTML = '<header class="top"><span class="brand">⌛ Remaining Time</span><button class="close" type="button" aria-label="Close widget">×</button></header><div class="body"><p class="eyebrow">TIME LEFT IN YOUR SHIFT</p><div class="clock" id="clock">--:--:--</div><p class="sub" id="status">Calculating your shift…</p><div class="progress"><div class="bar" id="bar"></div></div><div class="grid"><label class="field">Shift length<select id="hours"></select></label><label class="field">Already worked<input id="worked" inputmode="numeric" maxlength="6" placeholder="00:00"></label><label class="field">Start date<input id="date" type="date"></label><label class="field">Start time<input id="time" type="time"></label></div><div class="meta"><span>Estimated finish</span><strong id="finish">—</strong></div><div class="meta"><span>Completed</span><strong id="done">—</strong></div><p class="note">Stored only in this Keka browser profile. Keka attendance is not changed.</p></div>';
       shadow.append(style, panel);
 
-      // Keka is an Angular SPA (xhr-app-root); mount outside its managed tree so
-      // route rendering cannot remove the widget or inherit app layout styles.
-      (document.documentElement || document.body).appendChild(node);
+      // Append as a direct body child, alongside (not inside) Keka's Angular
+      // root. This keeps the widget out of Angular's managed DOM while giving
+      // the browser a normal document-body containing block for fixed positioning.
+      const mount = document.body || document.documentElement;
+      mount.appendChild(node);
 
       const $ = (selector) => shadow.querySelector(selector);
       for (let i = 1; i <= 12; i += 1) {
