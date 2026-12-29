@@ -270,7 +270,7 @@ export default function App() {
           <div className="keka-mobile-fallback">
             <small>On Chrome for Android, first save any normal bookmark, then edit that bookmark and replace its URL with the copied code. If Chrome strips <code>javascript:</code>, the bookmarklet cannot run in that browser; we’ll switch to a Chrome extension.</small>
           </div>
-          <p className="keka-security-note"><strong>Privacy:</strong> The bookmark reads visible page text and table rows in your current Keka tab. It does not make network requests, read cookies, send attendance data to a server or modify Keka.</p>
+          <p className="keka-security-note"><strong>Privacy:</strong> The bookmark reads the visible Attendance Log row in your current Keka tab (Effective Hours, Break Taken, Gross Hours and Arrival). It does not make network requests, read cookies, send attendance data to a server or modify Keka.</p>
           <p className="keka-security-note">After this update, delete any older “Remaining Time” bookmark and create a fresh one. Saved bookmarks contain their own copy of the code and do not update automatically when this app changes.</p>
         </section>
       </div>}
