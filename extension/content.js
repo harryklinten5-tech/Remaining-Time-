@@ -186,7 +186,10 @@
     latestReading = readTodayRow();
     // Do not inject on unrelated Keka pages. Wait until the Attendance Logs
     // component and today's Angular-rendered row exist.
-    if (latestReading.status === 'waiting' && !document.querySelector(ROOT_SELECTOR)) return;
+    if (latestReading.status === 'waiting' && !document.querySelector(ROOT_SELECTOR)) {
+      if (widget?.isConnected) render({ status: 'waiting', message: 'Open Keka → Attendance → Logs & Requests to read today’s attendance.' });
+      return;
+    }
     render(latestReading);
   }
 
