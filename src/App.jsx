@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createKekaBookmarklet } from './kekaBookmarklet.js';
 
 const KEY = 'shift-tracker-v1';
 const dateKey = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
@@ -105,15 +104,6 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState(false);
-  const [showKekaSetup, setShowKekaSetup] = useState(false);
-  const [bookmarkletCopied, setBookmarkletCopied] = useState(false);
-  const bookmarkletAnchorRef = useRef(null);
-  const bookmarklet = useMemo(() => createKekaBookmarklet(form), [form]);
-  useEffect(() => {
-    // React 19 sanitizes javascript: URLs passed through JSX props. Set the
-    // bookmarklet URL directly on the DOM node so browsers can drag it as a bookmark.
-    if (bookmarkletAnchorRef.current) bookmarkletAnchorRef.current.setAttribute('href', bookmarklet);
-  }, [bookmarklet, showKekaSetup]);
   useEffect(() => {
     const tick = () => {
       setNow(Date.now());
@@ -178,23 +168,6 @@ export default function App() {
     setMessage('');
   };
   const reset = () => { localStorage.removeItem(KEY); setForm(DEFAULTS); setSaved(false); setMessage(''); };
-  const copyBookmarklet = async () => {
-    try {
-      await navigator.clipboard.writeText(bookmarklet);
-      setBookmarkletCopied(true);
-    } catch {
-      const field = document.createElement('textarea');
-      field.value = bookmarklet;
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.appendChild(field);
-      field.select();
-      const copied = document.execCommand('copy');
-      field.remove();
-      setBookmarkletCopied(copied);
-    }
-  };
-
   return <main className="page">
     <section className="card">
       <header className="header">
@@ -237,43 +210,17 @@ export default function App() {
       <section className="keka-integration">
         <div className="keka-copy">
           <span className="keka-icon" aria-hidden="true">↗</span>
-          <div><strong>Use Remaining Time inside Keka</strong><p>Add a bookmark that reads the attendance information already visible on your Keka page and calculates your remaining effective work time.</p></div>
+          <div><strong>Use Remaining Time inside Keka</strong><p>Install the Chrome extension to detect today’s Angular attendance row and calculate remaining effective work time directly in Keka. No Keka API or attendance backend is used.</p></div>
         </div>
-        <button className="keka-button" type="button" onClick={() => { setShowKekaSetup(true); setBookmarkletCopied(false); }}>Add Keka bookmark</button>
+        <a className="keka-button" href="https://github.com/harryklinten5-tech/Remaining-Time-/archive/refs/heads/main.zip" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Download extension source</a>
+        <p className="privacy">Extract the ZIP, open <code>chrome://extensions</code>, enable Developer mode, choose Load unpacked, and select the <code>extension</code> folder.</p>
       </section>
       {shiftComplete && <section className="celebration" aria-live="polite" aria-label="Shift complete">
         <p className="eyebrow">SHIFT COMPLETE</p>
         <h2>Great work today!</h2>
         <p>You’ve earned your time to unwind.</p>
       </section>}
-      {showKekaSetup && <div className="keka-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowKekaSetup(false); }}>
-        <section className="keka-modal" role="dialog" aria-modal="true" aria-labelledby="keka-modal-title">
-          <button className="keka-modal-close" type="button" aria-label="Close" onClick={() => setShowKekaSetup(false)}>×</button>
-          <p className="eyebrow">BROWSER BOOKMARKLET</p>
-          <h2 id="keka-modal-title">Add Remaining Time to Keka</h2>
-          <p className="keka-modal-intro">This version reads the visible content of your open Keka Attendance Logs page. It does not call Keka APIs or send attendance data to a backend.</p>
-          <button className="primary keka-copy-button" type="button" onClick={copyBookmarklet}>{bookmarkletCopied ? 'Bookmarklet copied' : 'Copy Keka bookmarklet'}</button>
-          <textarea
-            aria-label="Keka bookmarklet code"
-            readOnly
-            value={bookmarklet}
-            onFocus={event => event.currentTarget.select()}
-            rows={3}
-            style={{ width: '100%', marginTop: '10px', resize: 'vertical', fontSize: '11px' }}
-          />
-          <ol className="keka-steps">
-            <li>Open your browser’s bookmark manager and create a new bookmark named <strong>Remaining Time</strong>.</li>
-            <li>Paste the copied code into the bookmark’s <strong>URL / address</strong> field. Do not paste it into the browser address bar.</li>
-            <li>Check that the saved URL starts with <code>javascript:</code>. If the browser removes that prefix, edit the bookmark URL and add it back, then save.</li>
-            <li>Open <a href="https://heaptrace.keka.com/#/me/attendance/logs" target="_blank" rel="noreferrer">Keka Attendance Logs</a> and click the saved bookmark.</li>
-          </ol>
-          <div className="keka-mobile-fallback">
-            <small>On Chrome for Android, first save any normal bookmark, then edit that bookmark and replace its URL with the copied code. If Chrome strips <code>javascript:</code>, the bookmarklet cannot run in that browser; we’ll switch to a Chrome extension.</small>
-          </div>
-          <p className="keka-security-note"><strong>Privacy:</strong> The bookmark reads the visible Attendance Log row in your current Keka tab (Effective Hours, Break Taken, Gross Hours and Arrival). It does not make network requests, read cookies, send attendance data to a server or modify Keka.</p>
-          <p className="keka-security-note">After this update, delete any older “Remaining Time” bookmark and create a fresh one. Saved bookmarks contain their own copy of the code and do not update automatically when this app changes.</p>
-        </section>
-      </div>}
+
     </section>
     {shiftComplete && <div className="confetti" aria-hidden="true">{Array.from({ length: 32 }, (_, i) => <span key={i} style={{ '--i': i }} />)}</div>}
     <footer>Local-first · No account required · Your time stays private</footer>
