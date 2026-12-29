@@ -268,7 +268,7 @@ export default function App() {
             <small>Use your browser’s bookmark manager to create a bookmark named “Remaining Time” and paste the copied action into its URL field. The code is never displayed here.</small>
           </div>
           <p className="keka-security-note"><strong>Privacy:</strong> The bookmark runs only on Keka domains, adds an isolated widget, and stores its settings in that Keka browser profile. It does not read or change Keka attendance records.</p>
-          <p className="keka-security-note">The bookmark captures the tracker values at the time it is added. If you change those values later, add the bookmark again to refresh them.</p>
+          <p className="keka-security-note">After this update, delete any older “Remaining Time” bookmark and create a fresh one. Saved bookmarks contain their own copy of the code and do not update automatically when this app changes.</p>
         </section>
       </div>}
     </section>
